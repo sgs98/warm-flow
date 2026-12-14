@@ -37,7 +37,7 @@ mysql -uroot -p warm-flow < warm-flow-demo/src/main/resources/sql/data.sql
 
 ```bash
 cd warm-flow-demo
-mvn spring-boot:run            # 或打包 java -jar target/warm-flow-demo-2.1.2.jar
+mvn spring-boot:run            # 或打包 java -jar target/warm-flow-demo-2.1.3.jar
 ```
 
 前端：
