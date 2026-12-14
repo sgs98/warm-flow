@@ -631,12 +631,9 @@ function updateTabsScrollState() {
   const scroller = tabsScroller.value;
   if (!scroller) return;
 
-  const style = getComputedStyle(scroller);
-  const controlGutters = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
   const maxScrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
-  const intrinsicOverflow = Math.max(0, maxScrollLeft - controlGutters);
-  const tolerance = (parseFloat(getComputedStyle(scroller.parentElement).paddingLeft) || 0) + 1;
-  tabsOverflow.value = intrinsicOverflow > tolerance;
+  const tolerance = 1;
+  tabsOverflow.value = scroller.scrollWidth > scroller.parentElement.clientWidth + tolerance;
   canScrollTabsLeft.value = tabsOverflow.value && scroller.scrollLeft > tolerance;
   canScrollTabsRight.value = tabsOverflow.value && scroller.scrollLeft < maxScrollLeft - tolerance;
 }
@@ -1443,7 +1440,6 @@ function handleTabChange(activeTabName) {
             break;
         case '2':
             // 办理人设置 tab
-            getHandlerFeedback()
             break;
         default:
             // 自定义 tab
@@ -1487,19 +1483,34 @@ function getHandlerDict() {
 
 
 /** 办理人权限名称回显 */
+let handlerFeedbackRequestId = 0;
+
 async function getHandlerFeedback() {
-  if (form.value.permissionFlag) {
-      let permissionFlag = form.value.permissionFlag;
-      handlerFeedback({storageIds: permissionFlag}).then(response => {
-          if (response.code === 200 && response.data) {
-            const resolved = response.data || [];
-            // 后端解析不到的标识（如发起人 warmFlowInitiator）补充占位行，避免表格丢行
-            const missing = (Array.isArray(permissionFlag) ? permissionFlag : [])
-              .filter(id => id && !resolved.some(row => row.storageId === id))
-              .map(id => ({ storageId: id, handlerName: id === INITIATOR_FLAG ? INITIATOR_NAME : id }));
-            permissionRows.value = [...resolved, ...missing];
-          }
-    });
+  const requestId = ++handlerFeedbackRequestId;
+  const value = form.value.permissionFlag;
+  const permissionFlag = Array.isArray(value)
+    ? value.filter(id => id)
+    : typeof value === 'string' && value
+      ? value.split('@@').filter(id => id)
+      : [];
+  permissionRows.value = permissionFlag.map(storageId => ({
+    storageId,
+    handlerName: storageId === INITIATOR_FLAG ? INITIATOR_NAME : storageId
+  }));
+  if (permissionFlag.length === 0) return;
+
+  try {
+    const response = await handlerFeedback({storageIds: permissionFlag});
+    if (requestId !== handlerFeedbackRequestId || response.code !== 200 || !response.data) return;
+
+    const resolved = response.data || [];
+    const resolvedMap = new Map(resolved.map(row => [row.storageId, row]));
+    permissionRows.value = permissionFlag.map(storageId => resolvedMap.get(storageId) || ({
+      storageId,
+      handlerName: storageId === INITIATOR_FLAG ? INITIATOR_NAME : storageId
+    }));
+  } catch {
+    return;
   }
 }
 
@@ -1827,15 +1838,30 @@ watch(() => JSON.stringify(copyHandlerIds.value), () => {
   loadCopyHandlerNames();
 }, { immediate: true });
 
+// 属性面板复用同一个 form 对象，节点切换时必须重新加载办理人名称。
+// 请求返回顺序不可控，旧节点的结果不能覆盖当前节点。
+watch(() => `${form.value.nodeCode || ''}|${JSON.stringify(form.value.permissionFlag || [])}`,
+  () => getHandlerFeedback(), { immediate: true });
+
 // 表单必填校验
 // 注意：必须 await 表单校验结果。ElForm 的 validate(callback) 回调是异步的，
 // 旧写法在回调 reject 之前就被 tabsValidate 的 resolve(true) 抢先 resolve，导致校验永远通过。
 async function validate() {
-  tabsValue.value = "1";
   await proxy.$nextTick();
   try {
     await proxy.$refs.formRef.validate();
   } catch (fields) {
+    const errorKeys = Object.keys(fields || {});
+    const extensionTab = tabsList.value.slice(2).find(tab => errorKeys.some(key =>
+      key === tab.name || key.startsWith(`${tab.name}.`)));
+    const handlerError = errorKeys.some(key => key === 'storageId' || key.startsWith('permissionFlag'));
+    if (extensionTab) {
+      tabsValue.value = extensionTab.name;
+    } else if (handlerError) {
+      tabsValue.value = "2";
+    } else {
+      tabsValue.value = "1";
+    }
     // 分组收起时校验红字是不可见的，命中监听器字段的错误就先把分组展开
     if (fields && Object.keys(fields).some((key) => String(key).startsWith('listenerRows.'))) {
       proxy.$refs.listenerSection?.open();
@@ -1866,12 +1892,16 @@ async function validate() {
 }
 
 async function tabsValidate() {
-  let addTabsList = tabsList.value.slice(tabsList.value.length);
+  const originalTab = tabsValue.value;
+  const addTabsList = tabsList.value.slice(2);
   for (const e of addTabsList) {
     tabsValue.value = e.name;
     await proxy.$nextTick();
-    if (!await proxy.$refs[`nodeExtList_${e.name}`][0].validate()) return false;
+    const nodeExtRef = proxy.$refs[`nodeExtList_${e.name}`];
+    const nodeExt = Array.isArray(nodeExtRef) ? nodeExtRef[0] : nodeExtRef;
+    if (!await nodeExt?.validate()) return false;
   }
+  tabsValue.value = originalTab;
   return true;
 }
 

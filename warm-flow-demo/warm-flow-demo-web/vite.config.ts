@@ -8,15 +8,15 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8040',
         changeOrigin: true,
       },
       '/warm-flow': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8040',
         changeOrigin: true,
       },
       '/warm-flow-ui': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8040',
         changeOrigin: true,
       },
     },

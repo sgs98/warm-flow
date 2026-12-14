@@ -690,21 +690,19 @@ defineExpose({
     gap: 4px !important;
   }
 
-  .has-tab-overflow .modern-tabs {
-    padding-inline: 28px;
-  }
-
   .tabs-scroll-control {
-    position: absolute;
-    top: 0;
-    bottom: 1px;
-    z-index: 4;
-    width: 32px;
+    position: static;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    align-self: center;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
     border: 0;
+    border-radius: var(--wf-radius-sm, 4px);
+    background: var(--wf-bg-white, #fff);
     color: var(--wf-text-regular, #606266);
     cursor: pointer;
 
@@ -713,18 +711,15 @@ defineExpose({
       height: 16px;
     }
 
-    &.is-left {
-      left: 0;
-      background: linear-gradient(to right, var(--wf-bg-white, #fff) 68%, transparent);
-    }
-
-    &.is-right {
-      right: 0;
-      background: linear-gradient(to left, var(--wf-bg-white, #fff) 68%, transparent);
-    }
-
     &:hover:not(:disabled) {
       color: var(--wf-primary, #409eff);
+      background: var(--wf-primary-light, #ecf5ff);
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--wf-primary, #409eff);
+      outline-offset: -2px;
     }
 
     &:disabled {
@@ -855,11 +850,9 @@ html.dark {
     }
 
     .tabs-scroll-control {
-      &.is-left {
-        background: linear-gradient(to right, var(--wf-bg-color, #141414) 68%, transparent);
-      }
-      &.is-right {
-        background: linear-gradient(to left, var(--wf-bg-color, #141414) 68%, transparent);
+      background: var(--wf-bg-color, #141414);
+      &:hover:not(:disabled) {
+        background: var(--wf-primary-light, #182b40);
       }
     }
 

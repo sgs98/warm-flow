@@ -34,6 +34,18 @@ test('property panel allows collaborative direct return but still rejects event 
   assert.match(error('1', true), /事件/)
 })
 
+test('between panel refreshes handlers on node changes without resetting tabs', () => {
+  const source = readFileSync(new URL('../vue/between.vue', import.meta.url), 'utf8')
+  assert.match(source, /let handlerFeedbackRequestId = 0/)
+  assert.match(source, /value\.split\('@@'\)\.filter\(id => id\)/)
+  assert.match(source, /watch\(\(\) => `\$\{form\.value\.nodeCode \|\| ''\}\|\$\{JSON\.stringify\(form\.value\.permissionFlag \|\| \[\]\)\}`/)
+  assert.match(source, /requestId !== handlerFeedbackRequestId/)
+  assert.doesNotMatch(source, /async function validate\(\) \{\s+tabsValue\.value = ["']1["']/)
+  assert.match(source, /const originalTab = tabsValue\.value/)
+  assert.match(source, /const nodeExtRef = proxy\.\$refs\[`nodeExtList_\$\{e\.name\}`\]/)
+  assert.match(source, /tabsValue\.value = originalTab;\s+return true;/)
+})
+
 test('managed section requires afterApproval and known mode', () => {
   assert.equal(readRejectReturn({ reject: { afterApproval: DIRECT } }).mode, DIRECT)
   for (const afterApproval of [null, undefined, 'REPLAY']) {
