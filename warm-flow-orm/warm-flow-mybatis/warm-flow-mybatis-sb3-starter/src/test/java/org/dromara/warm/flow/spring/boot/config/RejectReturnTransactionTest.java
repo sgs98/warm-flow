@@ -10,11 +10,15 @@ import org.dromara.warm.flow.core.FlowEngine;
 import org.dromara.warm.flow.core.config.WarmFlow;
 import org.dromara.warm.flow.core.dto.DefJson;
 import org.dromara.warm.flow.core.entity.*;
+import org.dromara.warm.flow.core.enums.EventType;
 import org.dromara.warm.flow.core.enums.SkipType;
 import org.dromara.warm.flow.core.exception.FlowException;
 import org.dromara.warm.flow.core.invoker.FrameInvoker;
 import org.dromara.warm.flow.core.service.*;
 import org.dromara.warm.flow.core.service.impl.*;
+import org.dromara.warm.flow.core.spi.Listener;
+import org.dromara.warm.flow.core.spi.ListenerVariable;
+import org.dromara.warm.flow.core.timer.EventTaskHandler;
 import org.dromara.warm.flow.core.workflow.WorkflowService;
 import org.dromara.warm.flow.core.workflow.command.*;
 import org.dromara.warm.flow.core.workflow.context.OperatorContext;
@@ -35,6 +39,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Method;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -291,6 +296,84 @@ class RejectReturnTransactionTest {
     }
 
     @Test
+    void eventTransactionsUseCurrentReadsForEveryHandlerOverload() {
+        Instance instance = start(null);
+        EventWait wait = FlowEngine.newEventWait().setInstanceId(instance.getId());
+        AtomicInteger calls = new AtomicInteger();
+        EventTaskHandler delegate = event -> {
+            assertTrue(InstanceRowLock.isCurrentRead());
+            assertNotNull(instances.getById(event.getInstanceId()));
+            calls.incrementAndGet();
+        };
+        TransactionalEventTaskHandler handler = new TransactionalEventTaskHandler(delegate, template);
+        handler.handle(wait);
+        handler.handle(wait, context());
+        handler.handle(wait, context(), () -> {
+            assertTrue(InstanceRowLock.isCurrentRead());
+            calls.incrementAndGet();
+        });
+        assertEquals(4, calls.get());
+        assertFalse(InstanceRowLock.isCurrentRead());
+        String before = instances.getById(instance.getId()).getVariable();
+        assertThrows(IllegalStateException.class, () -> handler.handle(wait, context(), () -> {
+            Instance current = instances.getById(instance.getId());
+            instances.updateById(current.setVariable("{\"failedEvent\":true}"));
+            throw new IllegalStateException("event completion failed");
+        }));
+        assertEquals(before, instances.getById(instance.getId()).getVariable());
+        assertFalse(InstanceRowLock.isCurrentRead());
+    }
+
+    @Test
+    void eventAdvanceSerializesWithInstanceSuspension() throws Exception {
+        BlockingEventStartListener listener = new BlockingEventStartListener();
+        beans.put(BlockingEventStartListener.class, listener);
+        FlowEngine.getFlowConfig().setTimerEnabled(true);
+        Definition definition = definition(null);
+        Node catchNode = FlowEngine.nodeService().getByDefIdAndNodeCode(definition.getId(), "B");
+        catchNode.setEventType(EventType.MESSAGE_CATCH.getValue()).setEventName("resume")
+            .setListenerType(Listener.LISTENER_START).setListenerPath(BlockingEventStartListener.class.getName());
+        FlowEngine.nodeService().updateById(catchNode);
+        Instance instance = instances.start("event" + definition.getId(), definition.getFlowCode(), context());
+        tasks.execute(current(instance).getId(), context(), SkipType.PASS.getKey());
+        EventWait wait = FlowEngine.eventWaitService().getActiveByInstanceId(instance.getId()).get(0);
+        assertEquals("B", wait.getNodeCode());
+        assertTrue(tasks.getByInsId(instance.getId()).isEmpty());
+        TransactionalEventTaskHandler handler = new TransactionalEventTaskHandler(new EventRuntimeHandler(), template);
+        AtomicInteger completed = new AtomicInteger();
+        CountDownLatch suspendStarted = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        listener.block = true;
+        try {
+            Future<?> advance = pool.submit(() -> {
+                handler.handle(wait, context(), completed::incrementAndGet);
+                assertFalse(InstanceRowLock.isCurrentRead());
+            });
+            assertTrue(listener.started.await(2, TimeUnit.SECONDS));
+            Future<Boolean> suspend = pool.submit(() -> {
+                suspendStarted.countDown();
+                return instances.unActive(instance.getId());
+            });
+            assertTrue(suspendStarted.await(2, TimeUnit.SECONDS));
+            assertThrows(TimeoutException.class, () -> suspend.get(200, TimeUnit.MILLISECONDS));
+            listener.release.countDown();
+            advance.get(5, TimeUnit.SECONDS);
+            assertTrue(suspend.get(5, TimeUnit.SECONDS));
+            Instance after = instances.getById(instance.getId());
+            assertEquals(0, after.getActivityStatus());
+            assertEquals("C", after.getNodeCode());
+            assertEquals(1, tasks.getByInsId(instance.getId()).size());
+            assertEquals(1, completed.get());
+            assertTrue(listener.currentRead);
+        } finally {
+            listener.release.countDown();
+            pool.shutdown();
+            assertTrue(pool.awaitTermination(5, TimeUnit.SECONDS));
+            beans.remove(BlockingEventStartListener.class);
+        }
+    }
+
+    @Test
     void readCommittedParticipationKeepsBusinessRollbackAtomic() {
         Instance instance = rejected();
         Long a = current(instance).getId();
@@ -478,6 +561,28 @@ class RejectReturnTransactionTest {
         assertInstanceOf(TransactionalTaskService.class, config.taskService(null));
         assertInstanceOf(TransactionalInsService.class, config.instanceService(null));
         assertInstanceOf(TransactionalWorkflowService.class, config.workflowService());
+    }
+
+    public static class BlockingEventStartListener implements Listener {
+        private final CountDownLatch started = new CountDownLatch(1);
+        private final CountDownLatch release = new CountDownLatch(1);
+        private volatile boolean block;
+        private volatile boolean currentRead;
+
+        @Override
+        public void notify(ListenerVariable variable) {
+            if (!block) return;
+            currentRead = InstanceRowLock.isCurrentRead();
+            started.countDown();
+            try {
+                if (!release.await(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("event listener wait expired");
+                }
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(exception);
+            }
+        }
     }
 
     private Instance rejected() {

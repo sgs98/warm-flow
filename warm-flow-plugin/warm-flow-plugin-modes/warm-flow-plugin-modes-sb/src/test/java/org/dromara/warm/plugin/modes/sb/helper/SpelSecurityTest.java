@@ -37,11 +37,18 @@ import org.springframework.boot.context.properties.source.MapConfigurationProper
 import org.springframework.context.support.StaticApplicationContext;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
+import java.util.AbstractCollection;
+import java.util.AbstractMap;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -57,6 +64,7 @@ class SpelSecurityTest {
     private static final WarmFlowProperties PROPERTIES = new WarmFlowProperties();
     private static final Business BUSINESS = new Business();
     private static final UnsafeResult UNSAFE_RESULT = new UnsafeResult();
+    private static final RecordingMap BACKING_RESULT = new RecordingMap();
     private static final ServiceTaskHandler DELEGATE = context -> PROBE.calls++;
 
     @BeforeAll
@@ -96,6 +104,7 @@ class SpelSecurityTest {
         PROBE.calls = 0;
         REDIS.calls = 0;
         UNSAFE_RESULT.calls = 0;
+        BACKING_RESULT.reads = 0;
         PROPERTIES.setSpelAllowedBeanMethods(new LinkedHashMap<>());
     }
 
@@ -447,12 +456,80 @@ class SpelSecurityTest {
     }
 
     @Test
-    void keepsUnmodifiableCollectionsAsReadOnlyData() {
+    void keepsDefensiveCopiesAsReadOnlyData() {
         Map<String, Object> variables = Map.of("words",
-            java.util.Collections.unmodifiableList(List.of("a", "b")),
-            "dict", java.util.Collections.unmodifiableMap(Map.of("x", 1)));
+            List.copyOf(Collections.unmodifiableList(List.of("a", "b"))),
+            "dict", Map.copyOf(Collections.unmodifiableMap(Map.of("x", 1))));
         assertEquals(2, SpelHelper.parseExpression("#{#words.size()}", variables));
         assertEquals(1, SpelHelper.parseExpression("#{#dict.x}", variables));
+    }
+
+    @Test
+    void rejectsDelegatingJdkCollectionViews() {
+        List<Object> views = List.of(
+            Collections.unmodifiableCollection(List.of("x")),
+            Collections.unmodifiableList(new LinkedList<>(List.of("x"))),
+            Collections.unmodifiableList(List.of("x")),
+            Collections.unmodifiableSet(Set.of("x")),
+            Collections.unmodifiableSortedSet(new TreeSet<>(Set.of("x"))),
+            Collections.unmodifiableNavigableSet(new TreeSet<>(Set.of("x"))),
+            Collections.unmodifiableMap(Map.of("x", 1)),
+            Collections.unmodifiableSortedMap(new TreeMap<>(Map.of("x", 1))),
+            Collections.unmodifiableNavigableMap(new TreeMap<>(Map.of("x", 1))),
+            Collections.synchronizedCollection(List.of("x")),
+            Collections.synchronizedList(new LinkedList<>(List.of("x"))),
+            Collections.synchronizedList(List.of("x")),
+            Collections.synchronizedSet(Set.of("x")),
+            Collections.synchronizedMap(Map.of("x", 1)));
+        for (Object view : views) {
+            assertThrows(RuntimeException.class, () -> SpelHelper.parseExpression(
+                "#{#data.size()}", Map.of("data", view)), view.getClass().getName());
+        }
+    }
+
+    @Test
+    void rejectsWrappedCustomMapsBeforeBackingMethodsExecute() {
+        for (boolean synchronizedView : List.of(false, true)) {
+            RecordingMap backing = new RecordingMap();
+            Map<String, Object> payload = synchronizedView
+                ? Collections.synchronizedMap(backing) : Collections.unmodifiableMap(backing);
+            assertThrows(RuntimeException.class, () -> SpelHelper.parseExpression(
+                "#{#payload.get('x')}", Map.of("payload", payload)));
+            assertEquals(0, backing.reads);
+        }
+    }
+
+    @Test
+    void rejectsWrappedCustomCollectionsBeforeIteration() {
+        for (boolean synchronizedView : List.of(false, true)) {
+            RecordingCollection backing = new RecordingCollection();
+            Object payload = synchronizedView
+                ? Collections.synchronizedCollection(backing) : Collections.unmodifiableCollection(backing);
+            assertThrows(RuntimeException.class, () -> SpelHelper.parseExpression(
+                "#{#payload.size()}", Map.of("payload", payload)));
+            assertEquals(0, backing.reads);
+        }
+    }
+
+    @Test
+    void rejectsWrappedCustomDataInUnsafeTemplatesWithoutBackingCalls() {
+        allow("probe", "touch");
+        for (boolean synchronizedView : List.of(false, true)) {
+            RecordingMap backing = new RecordingMap();
+            Map<String, Object> payload = synchronizedView
+                ? Collections.synchronizedMap(backing) : Collections.unmodifiableMap(backing);
+            assertThrows(RuntimeException.class, () -> SpelHelper.parseExpression(
+                "#{@probe.touch()}#{#payload.get('x')}#{T(java.lang.Runtime)}", Map.of("payload", payload)));
+            assertEquals(0, backing.reads);
+            assertEquals(0, PROBE.calls);
+        }
+    }
+
+    @Test
+    void rejectsWrappedAuthorizedResultsWithoutInspectingBacking() {
+        allow("business", "delegatingMapResult");
+        assertThrows(RuntimeException.class, () -> eval("#{@business.delegatingMapResult()}"));
+        assertEquals(0, BACKING_RESULT.reads);
     }
 
     @Test
@@ -621,6 +698,10 @@ class SpelSecurityTest {
             return Map.of("x", 1);
         }
 
+        public Map<String, Object> delegatingMapResult() {
+            return Collections.unmodifiableMap(BACKING_RESULT);
+        }
+
         public String touch() {
             return "ok";
         }
@@ -695,6 +776,38 @@ class SpelSecurityTest {
         @Override
         public Class<?> getObjectType() {
             return Probe.class;
+        }
+    }
+
+    public static class RecordingMap extends AbstractMap<String, Object> {
+        private int reads;
+
+        @Override
+        public Set<Entry<String, Object>> entrySet() {
+            reads++;
+            return Map.<String, Object>of("x", 1).entrySet();
+        }
+
+        @Override
+        public Object get(Object key) {
+            reads++;
+            return 1;
+        }
+    }
+
+    public static class RecordingCollection extends AbstractCollection<String> {
+        private int reads;
+
+        @Override
+        public Iterator<String> iterator() {
+            reads++;
+            return List.of("x").iterator();
+        }
+
+        @Override
+        public int size() {
+            reads++;
+            return 1;
         }
     }
 

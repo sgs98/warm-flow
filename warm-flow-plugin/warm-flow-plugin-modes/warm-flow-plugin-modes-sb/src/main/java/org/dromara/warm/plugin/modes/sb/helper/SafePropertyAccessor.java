@@ -41,15 +41,7 @@ final class SafePropertyAccessor implements PropertyAccessor {
         "java.util.ArrayList", "java.util.LinkedList", "java.util.HashSet", "java.util.LinkedHashSet",
         "java.util.Arrays$ArrayList", "java.util.Collections$EmptyList", "java.util.Collections$EmptyMap",
         "java.util.Collections$EmptySet", "java.util.Collections$SingletonList",
-        "java.util.Collections$SingletonMap", "java.util.Collections$SingletonSet",
-        // 常见的只读/同步包装视图：内部迭代与查询仍是 JDK 实现，内容递归校验后才放行。
-        "java.util.Collections$UnmodifiableCollection", "java.util.Collections$UnmodifiableList",
-        "java.util.Collections$UnmodifiableRandomAccessList", "java.util.Collections$UnmodifiableSet",
-        "java.util.Collections$UnmodifiableSortedSet", "java.util.Collections$UnmodifiableNavigableSet",
-        "java.util.Collections$UnmodifiableMap", "java.util.Collections$UnmodifiableSortedMap",
-        "java.util.Collections$UnmodifiableNavigableMap", "java.util.Collections$SynchronizedCollection",
-        "java.util.Collections$SynchronizedList", "java.util.Collections$SynchronizedRandomAccessList",
-        "java.util.Collections$SynchronizedSet", "java.util.Collections$SynchronizedMap");
+        "java.util.Collections$SingletonMap", "java.util.Collections$SingletonSet");
 
     private static final Set<String> ENTRIES = Set.of("java.util.HashMap$Node", "java.util.HashMap$TreeNode",
         "java.util.LinkedHashMap$Entry", "java.util.KeyValueHolder",

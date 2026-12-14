@@ -2,14 +2,39 @@
 
 本文件记录 warm-flow（sgs98 二次开发版）的重要版本变更。使用文档、在线更新日志与升级指南见 [sgs98.github.io/warm-flow-doc](https://sgs98.github.io/warm-flow-doc/)。
 
-## 2.1.1（2026-10-28，未发布）
+## 2.1.2（2026-12-14）
+
+本节记录 `2.1.1` 标签之后的能力与修复，Maven 与设计器版本统一为 `2.1.2`。
 
 ### 引擎
 
-- **【破坏性变更】设计器接口强制鉴权**：新增 `org.dromara.warm.flow.ui.service.DesignerAuthHandler` SPI（`isAuthorized` / `canWrite` / `canHandleTask` 三级裁决），宿主实现并注册为 Bean 后 `/warm-flow/**` 数据接口按分级放行；**未实现时全部返回 401**（此前为完全放行）。`/warm-flow-ui/**` 静态资源匿名可访问。同时清理设计器历史透传与能力探测：**删除 `warm-flow.ui.token-name` 配置与前端 URL/localStorage token 透传机制**（`WarmFlow.tokenName`、`WarmFlowVo.tokenNameList` 字段移除），**删除 `WarmFlow.framework` / `FrameworkType` 枚举与 `/warm-flow-ui/config` 接口**（设计器不再区分框架，SpEL 表达式选项始终显示）：token 机制从未被服务端校验，认证统一走同源 HttpOnly Cookie 或网关注入头，由 SPI 实现裁决。升级指引见 `warm-flow-plugin-ui-sb-web/README.md`。
+- **【破坏性变更】设计器接口强制鉴权**：新增 `DesignerAuthHandler` SPI，仅保留 `boolean isAuthorized()`，所有 `/warm-flow/**` 数据接口统一检查登录态；未配置或未通过时返回 401，`/warm-flow-ui/**` 静态资源可匿名访问。旧预览实现的 `canWrite()` / `canHandleTask()` 不再是裁决点，细粒度保存 / 表单 / 办理权限由宿主负责。同时移除 `warm-flow.token-name`、URL/localStorage token 透传、`WarmFlow.tokenName` / `WarmFlowVo.tokenNameList`、`WarmFlow.framework` / `FrameworkType` 与 `/warm-flow-ui/config`，身份由宿主验证 Cookie 或认证请求头。
+- **【破坏性变更】SpEL 默认拒绝未授权 Bean**：使用 `@FlowExpressionBean` 或 `warm-flow.spel-allowed-bean-methods` 精确授权业务方法 / 服务任务委托；构造器、类型引用、反射、任意对象方法及写表达式仍拒绝。`Collections.unmodifiable*` / `Collections.synchronized*` 委托视图不再作为纯数据放行，防止预检 / 求值调用底层自定义集合；可信的普通 JDK 容器和不可变数据快照保持支持，详见 [SpEL 表达式安全配置](./warm-flow-plugin/warm-flow-plugin-modes/warm-flow-plugin-modes-sb/README.md)。
+- 新增组签与显式顺序会签：`flow_node.cooperate_type` 区分 `parallel` / `sequence` / `group`，`flow_user.seq_no` 记录顺序位或审批组下标；组内或签、全部组完成后流转，支持组间并行 / 顺序。旧 `node_ratio` 的 `@@sequence` 后缀继续兼容。
 - 新增驳回后直返：在驳回发起节点的 `nodeConfig` 配置 `{"reject":{"afterApproval":"RETURN_TO_REJECTOR"}}` 后，D 驳回到 A，A 重新审批通过直接生成新的 D 待办，不再生成 B、C 的待办或本轮审批历史；D 仍需人工审批，定义级 `autoPass` 也不代替它。运行关联只写实例流程变量的引擎保留键 `_wf_reject_return`（业务入参里 `_wf_` 前缀的变量会被过滤，防止伪造直返），不新增实体 / 数据库字段；不配置或显式 `REPLAY` 保持原重走行为，旧业务 `reject` 属性（标量、数组、无 `afterApproval` 对象）不被解释为规则。
-- 直返使用约束与守卫：支持单节点多人协作（会签 / 票签 / 顺签 / 组签）：区间内这类节点被直返跳过、保留首次审批意见；驳回节点或返回节点为多人节点时，按引擎协作规则退回、整节点办结后才直达，重新进入时生成全新一轮办理人。并行 / 包容网关区间按「整体退回重走」处理（不记录直返关联，A 提交后重新分叉）；串行网关、服务 / 事件 / 边界事件区间与嵌套直返仍拒绝；持有运行关联时再次驳回、任意跳转、实例撤回被拒绝，委派受托人通过或提交驳回意见按既有短路交还委托人（不路由、不消费关联），转办保持原任务。终止、结束、重启 / 重置清理关联。MyBatis / MyBatis-Plus 四个 starter 必须配置匹配流程数据源的 `PlatformTransactionManager`；SDK 新建 JDBC 事务使用 `READ_COMMITTED`，参与外层业务事务时也要求外层为 `READ_COMMITTED`（不支持已有 `REPEATABLE_READ` 读视图，不用 `REQUIRES_NEW` 拆开业务回滚），无事务管理器、隔离级别不兼容或无法确认时写前拒绝；默认重走不受影响。实例行锁 SQL 自带租户 / 逻辑删除边界，真正不可见实例不会持锁；绕过内置写门面的直接 mapper / SQL、通用 `updateById` 与自定义替换服务仍是可信低层接缝，不承诺拦截。
-- 特征测试 `RejectReturnCharacteristicTest`（22）锁定待办 / 历史 / 监听器 / 生命周期 / 会签 / 组签 / 票签 / 并行重走契约，`RejectReturnGraphValidationTest`（5）锁定图门禁，`RejectReturnRuntimeTest`（7）锁定变量存储与保留键过滤；设计器 `rejectReturn` 单测（10）锁定画布校验与并行区间提示；四 starter 各 18 项真实 Mapper + H2 + Spring 事务测试锁定行锁、外层隔离拒绝、四类写后故障回滚与并发重复办理。
+- 直返使用约束：驳回发起节点在未完整汇聚的并行 / 包容分支内，或仍有其它节点并行待办时按原流程重走；已在完整汇聚后的驳回节点允许跨已完成网关直返，排他网关要求唯一一条分支通往驳回节点。会签 / 票签 / 顺签 / 组签按整节点办结才消费关联，委派交回意见不提前路由；服务任务、事件、附着边界事件、活动事件等待和嵌套直返仍不支持。修复部分汇聚 / 循环误判以及一票否决清理误删本次新待办。
+- 直返事务保留宿主隔离级别，不检查或强制 `READ_COMMITTED`，不因 `REPEATABLE_READ` 静默改为重走。匹配流程数据源的事务管理器、同实例行锁与锁内当前读取保障 `REQUIRED` 事务整体提交 / 回滚；缺少实际事务保障时直返明确失败。没有运行关联的启动与普通办理保持兼容，不通过 `REQUIRES_NEW` 拆开业务回滚。
+- 修复 MyBatis SB3 / SB4 事件推进缺少实例锁：三个 `EventTaskHandler#handle` 重载均在现有事务内锁定实例，流程推进与完成回调共享当前读作用域，防止并发挂起被旧事件快照覆盖，与 MyBatis-Plus 对齐。
+- 新增终态实例重启：`WorkflowService#restart(RestartCommand)` 将 `finish` / `termination` / `invalid` 实例恢复到指定普通人工节点，实例默认回 `waiting`，审计历史默认记 `restart`（`task_id=-1`、`skipType=NONE`），不改旧历史。原 `reset(ResetCommand)` 保留但废弃；四套 starter 使用同实例锁与事务，自定义接入须自行保证原子性。
+- 新增回归锁定事件与挂起并发串行化、三个处理器重载的当前读 / 回滚，以及 SpEL 包装视图在拒绝前不触达底层方法；原有网关、协作与隔离兼容回归继续保留。
+
+### 设计器与 Demo
+
+- 「基础设置 → 完成方式 → 驳回后续」支持配置直返，未完整汇聚的并行 / 包容分支内禁用直返，旧配置保留但运行时重走；节点改名与拓扑变更后同步预检。
+- 设计器 / 流程图支持 `postMessage` 内存凭证桥接：`auth-request` 请求凭证，`auth` 整体替换认证请求头；不写 URL / localStorage，认证与凭证刷新仍由宿主负责。修复仿钉钉 SVG 阴影类型与侧栏收起后的画布坐标问题。
+- 二开设计器先执行 `yarn build:prod`、`yarn sync:plugin` 再安装插件，过期 `dist` 拒绝同步；Maven 不会自动编译 Vue 源码。
+- Demo 使用 HttpOnly Cookie 登录，实例监控页「重置流程」改为「重启流程」，接口 `POST /api/instances/{id}/restart` 保留历史并新增重启审计。
+
+### 升级提示
+
+- 旧库必须补齐 `flow_user.seq_no` 与 `flow_node.cooperate_type`，即使暂不使用组签 / 顺序会签也不能省略；MySQL 使用 [warm-flow_2.1.2.sql](./sql/mysql/v1-upgrade/warm-flow_2.1.2.sql)，其它数据库使用该文件内对应方言。已迁移的库不要重复执行，存量数据不回填。
+- 注册 `DesignerAuthHandler.isAuthorized()`，移除旧 token-name / URL token 配置；保存、发布、表单写入、任务办理权限及 CSRF / 等效保护仍由宿主负责。
+- 审核 SpEL 的 Bean 授权及数据来源。包装集合改由可信业务代码生成纯数据快照，不能将复制不可信自定义集合当作沙箱安全探测。
+- 自实现 `WorkflowService` 的宿主需补 `restart`，`TaskStatus` 穷举分支需支持 `RESTART`。同步 core、ORM、starter、模式插件与设计器，升级前验证业务回滚与真实数据库并发；发布不会自动执行数据库迁移。
+
+## 2.1.1（2026-10-28）
+
+### 引擎
 
 - 修复待办任务状态被实例状态污染：`TaskServiceImpl#addTask` 原先优先取上下文里的 `flowStatus`（实例维度）作为新建待办的 `flow_task.flow_status`，定时启动等「实例已进入 `waiting`、同时创建首个待办」的链路会把 `waiting` 这个实例码直接写进待办行。现待办状态只按任务维度推导（`FlowStatusMachine.taskStatus(nodeType, skipType)`，普通审批节点即 `pending`），实例状态仍由 `flow_instance.flow_status` 表达，两个维度不再互相覆盖。
 - 修复历史留痕状态混入实例编码：`HisTaskServiceImpl` 的流转留痕（普通办理 / 转办 / 委派 / 加签减签 / 会签票签 / 协作抄送）原先经 `customStatus(taskStatus, flowStatus)` 回落取实例状态，任务状态缺位时 `flow_his_task.flow_status` 会落进 `waiting` 这类实例码，审批记录把「正在进行的任务」显示成「实例在审批中」。现统一只取 `context.getTaskStatus()`（任务维度），`customStatus` 私有回落随之删除。
@@ -24,38 +49,30 @@
 - 修复撤回发起人校验漏判 `ignore`：`FlowRevokeChain` 原先只认 `ignorePermission`，用 `ignore`（系统内部调用 / 超管代撤销）时仍会因 `handler != createBy` 抛「非发起人不能撤回」；现与 `checkAuth` / `authGate` 口径一致，`ignorePermission` 或 `ignore` 均跳过发起人校验。
 - 修复跳过权限仍强制访问 `PermissionHandler`：门面上下文（`WorkflowContextMapper`）原先无论是否忽略权限都会调用 `getHandler()` / `permissions()`，导致定时任务、任务补偿等无登录态的系统调用即便设了 `ignorePermission` 也会被宿主的未登录异常阻断。现 `ignore=true` 完全不接触 `PermissionHandler`、`ignorePermission=true` 只跳过权限集合；两种情况下 `handler` 为空都回落 `warm-flow.system-handler`（默认 `system`，新增常量 `FlowCons.DEFAULT_SYSTEM_HANDLER`），修复系统调用历史 `approver` / 实例 `createBy` 为空；`WorkflowContext.create(...)` 也补齐引擎未初始化时的空指针兜底。
 - 修复重复型定时事件「累计失败」被误判死亡：`reschedule`（MyBatis / MyBatis-Plus / 测试内存 DAO 三处）在成功重排期时清零 `retry_count`，避免 `FIXED` / `POINT_IN_TIME` 事件把历史上的零散失败累加，够 4 次就永久转 `DEAD`；已 `DEAD` 的记录仍需 `reviveEvent` 手动恢复。
-- 新增终态实例重启：门面 `WorkflowService#restart(RestartCommand)` 将 `FINISHED` / `TERMINATE` / `INVALID` 实例恢复到指定普通人工节点；原 `reset(ResetCommand)` 标记 `@Deprecated` 保留，结果操作名仍为 `reset`。
-- 新增 `TaskStatus.RESTART`（`restart` /「重启」）。每次成功重启写一条 `flow_his_task` 审计：`task_id=-1` 哨兵（四套脚本该列均为非空）、来源节点为重启前实例节点、目标节点为重启目标、办理人为操作人、`skipType=NONE`；显式 `taskStatus` 优先，`StatusMapper.taskStatus(RESTART)` 返回 null 时回落内置 `restart`，不会把 null 写入非空列。
 
 ### 设计器
 
-- 新增「驳回后续」配置：审批节点属性面板「完成方式」下新增单选（按原流程重走 / 重新审批后返回本节点），写入受管 `reject` 段；旧业务同名 `reject` 属性提示迁移、实例运行段拒绝导入，经典 / 仿钉钉双模式与 KV 扩展属性动态过滤保持一致，画布保存前做与后端同口径的路径预检，非法版本（如 `1.0000000000000001`）按原文报错而不是被舍入通过。
 - 修复节点扩展属性长标签被裁切：标签列原先固定 `120px` 且 `white-space: nowrap`，「是否显示审批按钮」这类长标签在 flex 空间不足时向左溢出，被面板 `overflow: hidden` 切掉左半截。现标签列固定 `140px`、改 `display: block` + `height: auto` + `white-space: normal`，文本按 `overflow-wrap: anywhere` 折行且保持右对齐，警告图标与冒号跟随文本换行；窄屏（≤768px / ≤480px）按 120px / 100px 同步降档。
 - 修复扩展属性单选项与权限按钮溢出：单选 / 多选的选项文本改为可收缩容器（`min-width: 0` + `text-overflow: ellipsis` + `white-space: nowrap`）并带 `title` 悬浮显示全文，图标不再被长文本挤走、选项也不再压到相邻控件上。
-- 设计器产物已重新构建并同步到 `warm-flow-plugin-vue3-ui` 静态资源（`index-CL32EgQB.js` / `index-3AF-POKR.css`）。
 
 ### Demo
 
 - 定时任务页对 `DEAD` 记录新增「复活」操作，接口 `POST /api/event-waits/{id}/revive`，二次确认后刷新列表。
 - 审批历史与任务列表的状态字段收口为任务维度：`HistoryVo` / `TaskVo` 移除 `flowStatusKey`、`flowStatusName`、`businessStatus`、`businessStatusName` 四个混用字段，统一改为 `taskStatus` + `taskStatusName`；`WorkflowSupport` 的待办 / 已办 / 抄送 / 历史组装不再把实例状态塞进任务字段（抄送列表仍按页面语义显示所属实例状态，并在 javadoc 注明）。
 - `InstanceVo` 移除与 `flowStatusKey` 同值的 `businessStatus` / `businessStatusName`，实例状态只保留 `flowStatusKey` / `flowStatusName` 一对字段；前端 `types/workflow.ts` 与实例列表、详情、待办、已办、抄送、仪表盘、事件测试等页面同步改引用，状态标签颜色新增 `pending`（待审批）档。
-- 实例监控页「重置流程」统一改为「重启流程」，接口改为 `POST /api/instances/{id}/restart`，请求 DTO 与后端方法同步更名；弹窗提示重启后保留旧历史并新增一条重启记录。
 - 移除 `WorkflowSupport#isResubmittableStatus`：实例是否停在申请节点由前端按实例状态（`draft` / `back` / `cancel`）判断，后端不再按任务状态推导实例语义。
 
 ### 数据库
 
 - 无表结构变更，不需要执行升级脚本。已按 2.1.0 落库的宿主若存在被污染的存量数据（`flow_task.flow_status` 落成 `waiting` 等实例码），可自行按实例状态回填修正；新发起的流程不再产生。
-- 四套全量脚本中 `flow_his_task.flow_status` 的列注释仍写着 2.1.0 的「唯一例外是撤回归档写 cancel」，本版语义调整后该例外已不成立（撤回归档为 `back`，实际例外是终止归档的 `termination`）；因仅涉及注释文案，未随本版改动脚本，留待下一版一并纠正。本版新增的 `restart` 业务码同样未写入列注释。
-- 重启审计复用 `flow_his_task`，`task_id` 使用 `-1` 哨兵，不新增表、字段或索引，无升级脚本。
+- 四套全量脚本中 `flow_his_task.flow_status` 的列注释仍写着 2.1.0 的「唯一例外是撤回归档写 cancel」，本版语义调整后该例外已不成立（撤回归档为 `back`，实际例外是终止归档的 `termination`）；因仅涉及注释文案，未随本版改动脚本。
 
 ### 升级提示
 
 - 行为变更（任务状态维度）：新建待办的 `flow_task.flow_status` 不再跟随实例状态，定时启动等自动发起链路的首个待办由 `waiting` 变为 `pending`；`flow_his_task.flow_status` 只记任务维度编码（`pass` / `back` / `invalid` / `take_back` / `copy` / 协作动作码），唯一例外是终止归档仍写实例终态码 `termination`。宿主若曾按 `waiting` 查待办或按 `cancel` 查撤回归档，请分别改查 `pending` 与 `back`，实例进展一律读 `flow_instance.flow_status`。
 - 新增能力：事件等待记录支持手工复活，只允许 `DEAD → WAITING`，自实现 `FlowEventWaitDao` 的宿主不实现 `revive` 时仅调用复活会抛「未适配事件等待复活」，其余功能不受影响。
-- 提醒（定时任务 `DEAD`）：判定口径为同一条等待记录的失败次数超过 `timer-max-retry-count`（默认 3，即第 4 次失败），`RUNNING` 租约过期（进程宕机 / 卡死）同样按一次失败计入；重复型事件成功重排期**不清零** `retry_count`，属累计失败而非连续失败。耗尽后可经本版新增的 `reviveEvent` / `revive` 恢复，`TIMER_START` 走重新发布或挂起后激活。
-- 新增能力：终态实例重启 `WorkflowService#restart(RestartCommand)`；原 `reset(ResetCommand)` 保留但废弃，调用方迁移到 `restart`。`TaskStatus` 追加 `RESTART` 常量，下游若对 `TaskStatus` 使用穷举 `switch` 表达式，需要补 `case RESTART`（普通 `switch` 语句不受影响）。
-- 兼容性：本版本无实体字段与表结构变更，2.1.0 用户直接改版本号即可升级；`WorkflowService` 新增 `restart` 抽象方法，自实现该门面接口的宿主需补实现。
-- 新增能力：驳回后直返（见「引擎 / 设计器」）。启用前检查历史业务数据中的同名 `reject` 对象属性——带 `afterApproval=RETURN_TO_REJECTOR` 的对象会被识别为直返规则，其它模式值会在校验时报错；同名业务键需先迁移。参与外层业务事务使用直返时，外层事务需声明 `READ_COMMITTED`（引擎自建事务默认即为该级别，普通接入无需任何配置；仅宿主自行 `@Transactional` 包裹引擎调用时需在注解上声明）。
+- 提醒（定时任务 `DEAD`）：当前重试计数超过 `timer-max-retry-count`（默认 3，即第 4 次失败）时转 `DEAD`，租约过期计一次失败；重复型事件成功重排期会清零计数，不累计历史零散失败。`TIMER_START` 不支持复活，需重新发布或挂起后激活。
+- 兼容性：本版本没有新增上述组签字段；升级到 `2.1.2` 时须按对应章节准备字段与接入迁移。
 
 ## 2.1.0（2026-10-24）
 

@@ -15,7 +15,10 @@
  */
 package org.dromara.warm.flow.spring.boot.config;
 
+import org.dromara.warm.flow.core.FlowEngine;
+import org.dromara.warm.flow.core.entity.EventWait;
 import org.dromara.warm.flow.core.timer.EventTaskHandler;
+import org.dromara.warm.flow.orm.entity.FlowEventWait;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
@@ -89,10 +92,12 @@ class TransactionalEventTaskHandlerTest {
         EventTaskHandler delegate = wait -> assertEquals(1, active.get());
         TransactionalEventTaskHandler handler =
             new TransactionalEventTaskHandler(delegate, new TransactionTemplate(manager));
+        FlowEngine.setNewEventWait(FlowEventWait::new);
+        EventWait wait = FlowEngine.newEventWait();
 
-        handler.handle(null, null, () -> assertEquals(1, active.get()));
+        handler.handle(wait, null, () -> assertEquals(1, active.get()));
         assertEquals(1, commits.get());
-        assertThrows(IllegalStateException.class, () -> handler.handle(null, null, () -> {
+        assertThrows(IllegalStateException.class, () -> handler.handle(wait, null, () -> {
             assertEquals(1, active.get());
             throw new IllegalStateException("completion failed");
         }));
