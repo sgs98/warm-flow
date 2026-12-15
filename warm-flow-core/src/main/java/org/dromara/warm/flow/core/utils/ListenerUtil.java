@@ -40,6 +40,8 @@ import java.util.regex.Matcher;
 @Slf4j
 public class ListenerUtil {
 
+    private static final ThreadLocal<Integer> LISTENER_SUPPRESSION_DEPTH = new ThreadLocal<>();
+
     private ListenerUtil() {
 
     }
@@ -84,6 +86,9 @@ public class ListenerUtil {
 
     public static void executeListener(ListenerVariable listenerVariable, String type) {
         listenerVariable.setEventType(type);
+        if (isListenerSuppressed()) {
+            return;
+        }
         // 执行监听器
         //listenerPath({"name": "John Doe", "age": 30})@@listenerPath@@listenerPath
         String listenerType = listenerVariable.getNode().getListenerType();
@@ -94,6 +99,47 @@ public class ListenerUtil {
         if (ObjectUtil.isNotNull(globalListener)) {
             listenerVariable.setEventType(type);
             globalListener.notify(type, listenerVariable);
+        }
+    }
+
+    /**
+     * 在当前线程内临时抑制节点、定义和全局监听器。
+     *
+     * @return 监听器抑制作用域
+     */
+    public static ListenerSuppression suppressListeners() {
+        Integer depth = LISTENER_SUPPRESSION_DEPTH.get();
+        LISTENER_SUPPRESSION_DEPTH.set(depth == null ? 1 : depth + 1);
+        return new ListenerSuppression();
+    }
+
+    private static boolean isListenerSuppressed() {
+        Integer depth = LISTENER_SUPPRESSION_DEPTH.get();
+        return depth != null && depth > 0;
+    }
+
+    /**
+     * 当前线程的监听器抑制作用域。
+     */
+    public static final class ListenerSuppression implements AutoCloseable {
+
+        private boolean closed;
+
+        private ListenerSuppression() {
+        }
+
+        @Override
+        public void close() {
+            if (closed) {
+                return;
+            }
+            Integer depth = LISTENER_SUPPRESSION_DEPTH.get();
+            if (depth == null || depth <= 1) {
+                LISTENER_SUPPRESSION_DEPTH.remove();
+            } else {
+                LISTENER_SUPPRESSION_DEPTH.set(depth - 1);
+            }
+            closed = true;
         }
     }
 

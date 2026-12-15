@@ -17,13 +17,19 @@ package org.dromara.warm.flow.ui.config;
 
 import org.dromara.warm.flow.ui.controller.DesignerAuthExceptionHandler;
 import org.dromara.warm.flow.ui.controller.WarmFlowController;
+import org.dromara.warm.flow.ui.dto.SimulationRequest;
+import org.dromara.warm.flow.ui.dto.SimulationResult;
+import org.dromara.warm.flow.ui.service.FlowSimulationService;
+import org.dromara.warm.flow.ui.service.impl.DefaultFlowSimulationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -38,6 +44,9 @@ class WarmFlowUiConfigTest {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(WarmFlowUiConfig.class)) {
             assertNotNull(context.getBean(WarmFlowController.class));
             assertNotNull(context.getBean(DesignerAuthExceptionHandler.class));
+            FlowSimulationService service = context.getBean(FlowSimulationService.class);
+            assertTrue(service instanceof DefaultFlowSimulationService);
+            assertEquals("TRANSACTION_MANAGER_MISSING", service.simulate(new SimulationRequest()).getCode());
         }
     }
 
@@ -50,6 +59,18 @@ class WarmFlowUiConfigTest {
             context.refresh();
             assertTrue(context.getBeansOfType(WarmFlowController.class).isEmpty());
             assertTrue(context.getBeansOfType(DesignerAuthExceptionHandler.class).isEmpty());
+            assertTrue(context.getBeansOfType(FlowSimulationService.class).isEmpty());
+        }
+    }
+
+    @Test
+    void customSimulationServiceOverridesDefault() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            FlowSimulationService customService = request -> new SimulationResult();
+            context.registerBean("customFlowSimulationService", FlowSimulationService.class, () -> customService);
+            context.register(WarmFlowUiConfig.class);
+            context.refresh();
+            assertSame(customService, context.getBean(FlowSimulationService.class));
         }
     }
 }

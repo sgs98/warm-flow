@@ -21,11 +21,24 @@ SPI 只有一个方法，读/写/办理统一「已登录即可」，更细的�
 | `/warm-flow/execute/hisLoad/{taskId}` | GET | 中（读取历史任务） | 登录用户且为任务相关人 |
 | `/warm-flow/execute/handle` | POST | **高（直接办理任务）** | 必须与引擎任务权限一致，校验 CSRF |
 | `/warm-flow/query-def`、`/query-flow-chart/{id}` | GET | 中（读取流程定义） | 登录用户或流程管理员 |
+| `/warm-flow/simulate` | POST | **高（执行当前草稿）** | 仅流程管理员；插件默认拒绝监听器等外部副作用配置 |
 | `/warm-flow/handler-type`、`handler-result`、`handler-feedback`、`handler-dict` | GET | 中（枚举用户/角色/部门） | 登录用户 |
 | `/warm-flow/published-form`、`node-ext`、`listener-list` | GET | 低（设计器元数据） | 登录用户 |
 | `/warm-flow-ui/**` | GET | 低（静态页面） | 可匿名，但页面内的数据请求仍走上面的接口 |
 
 宿主自行扩展的设计器相关接口（发布、删除、导入、复制等）同样必须鉴权。
+
+## 设计器试运行
+
+设计器工具栏的「试运行」通过 `POST /warm-flow/simulate` 执行当前未保存草稿。插件提供默认执行器，
+宿主引入 `warm-flow-plugin-ui-sb-web` 和 ORM starter 后即可使用，无需编写 `FlowSimulationService`。
+默认执行器依赖 `PlatformTransactionManager`，在独立事务中执行并于结束后回滚全部数据库写入；试运行期间会抑制节点、定义和全局监听器，避免触发宿主副作用。缺少事务管理器时会明确返回错误。
+宿主如需调整模拟策略，可自行注册 `FlowSimulationService` Bean 覆盖默认实现。
+
+返回结果包含当前流程状态、模拟办理节点、历史轨迹和当前待办；`code=UNSUPPORTED_DRAFT` 表示草稿包含试运行不支持的配置，
+`EXECUTION_FAILED` 表示引擎执行失败，`TRANSACTION_MANAGER_MISSING` 表示没有事务管理器，已拒绝执行。默认实现支持开始、结束、审批、排他/并行/包容网关、内置变量比较条件，
+以及按钮权限扩展、多人或签、比例票签和全员会签。
+模拟审批会选择当前待办中的剩余办理人，保留引擎的票签阈值和网关汇聚行为；不支持监听器、事件、服务任务、业务表单、顺签和组签。
 
 ## 最小接入方式
 

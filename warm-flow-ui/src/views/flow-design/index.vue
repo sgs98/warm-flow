@@ -1,7 +1,7 @@
 <template>
-  <div class="design-root" :class="{ 'is-panel-collapsed': panelCollapsed }" :style="headerDiv">
+  <div class="design-root" :class="{ 'is-panel-collapsed': panelCollapsed, 'is-simulation': simulationVisible }" :style="headerDiv">
     <!-- 顶部导航栏 -->
-    <div class="design-header" v-if="!onlyDesignShow">
+      <div class="design-header" v-if="!onlyDesignShow" :class="{ 'simulation-active': simulationSessionActive }">
       <!-- 左侧：流程名称（点击把右侧常驻面板切到流程配置） -->
       <div class="header-left">
         <div class="flow-name-wrapper">
@@ -26,10 +26,16 @@
       <!-- 中间：占位（原步骤切换已移除，流程配置收进右侧常驻面板） -->
       <div class="header-center"></div>
 
-      <!-- 右侧：保存按钮（有未保存改动时显示小圆点） -->
+      <!-- 高频操作：试运行与保存并排，保存按钮在有未保存改动时显示小圆点 -->
       <div class="header-right">
+        <el-tooltip :content="simulationSessionActive ? '退出试运行，返回流程设计' : simulationVisible ? '关闭试运行面板' : '使用当前草稿，在画布上自动流转'" placement="bottom">
+          <el-button class="simulation-entry-btn" icon="VideoPlay" :class="{ 'is-active': simulationVisible }"
+                     :aria-pressed="simulationVisible" :disabled="simulationLoading" @click="openSimulation">
+            {{ simulationSessionActive ? '退出试运行' : simulationVisible ? '关闭面板' : '试运行' }}
+          </el-button>
+        </el-tooltip>
         <el-tooltip :content="dirty ? '有未保存的改动' : '保存流程'" placement="bottom">
-          <el-button class="save-btn" size="default" @click="saveJsonModel" v-if="!disabled">
+          <el-button class="save-btn" size="default" :disabled="simulationSessionActive" @click="saveJsonModel" v-if="!disabled">
             <svg-icon icon-class="save" class="save-icon"/>
             <span>保存</span>
             <i v-if="dirty" class="save-dot" aria-hidden="true"></i>
@@ -39,89 +45,38 @@
     </div>
 
     <el-header :style="headerStyle">
-      <div class="design-toolbar">
-        <div>
-          <span class="toolbar-group">
-            <el-tooltip content="缩小" placement="bottom"><el-button size="small" icon="ZoomOut" aria-label="缩小" @click="zoomViewport(false)"></el-button></el-tooltip>
-            <!-- 自适应：所有端均 fitView 显示全部节点 -->
-            <el-tooltip content="自适应" placement="bottom"><el-button size="small" icon="Rank" aria-label="自适应画布" @click="zoomViewport('fit')"></el-button></el-tooltip>
-            <el-tooltip content="放大" placement="bottom"><el-button size="small" icon="ZoomIn" aria-label="放大" @click="zoomViewport(true)"></el-button></el-tooltip>
-          </span>
-          <span class="toolbar-group">
-            <el-tooltip content="上一步（⌘ / Ctrl + Z）" placement="bottom"><el-button size="small" icon="DArrowLeft" aria-label="撤销上一步" :disabled="!canUndo" @click="undoOrRedo(true)"></el-button></el-tooltip>
-            <el-tooltip content="下一步（⌘ / Ctrl + Shift + Z）" placement="bottom"><el-button size="small" icon="DArrowRight" aria-label="重做下一步" :disabled="!canRedo" @click="undoOrRedo(false)"></el-button></el-tooltip>
-            <el-tooltip content="清空画布" placement="bottom"><el-button size="small" icon="Delete" aria-label="清空画布" @click="clear()"></el-button></el-tooltip>
-          </span>
-          <span class="toolbar-group">
-            <el-tooltip content="下载流程图" placement="bottom"><el-button size="small" icon="Picture" aria-label="下载流程图" @click="downLoad"></el-button></el-tooltip>
-            <el-tooltip content="下载JSON" placement="bottom"><el-button size="small" icon="Download" aria-label="下载 JSON" @click="downJson"></el-button></el-tooltip>
-          </span>
-          <!-- 画布辅助：框选多选 / 小地图导航 / 一键整理（经典模式） -->
-          <span class="toolbar-group">
-            <el-tooltip :content="selectionMode ? '退出框选' : '框选：拖拽拉框多选'" placement="bottom">
-              <el-button size="small" icon="Crop" :class="{ 'is-active': selectionMode }" :disabled="disabled"
-                         aria-label="框选" :aria-pressed="selectionMode" @click="toggleSelectionMode"></el-button>
-            </el-tooltip>
-            <el-tooltip :content="minimapVisible ? '关闭小地图' : '小地图：整体导航'" placement="bottom">
-              <el-button size="small" icon="MapLocation" :class="{ 'is-active': minimapVisible }"
-                         aria-label="小地图" :aria-pressed="minimapVisible" @click="toggleMiniMap"></el-button>
-            </el-tooltip>
-            <el-tooltip v-if="isClassicsModel && !disabled" content="一键整理：按分层重新排版" placement="bottom">
-              <el-button size="small" icon="MagicStick" aria-label="一键整理" @click="autoLayoutCanvas"></el-button>
-            </el-tooltip>
-          </span>
-          <!-- 设计器模型切换已统一收进「流程配置」面板的单选（已有流程切换前会确认），工具栏不再保留入口 -->
-          <!-- 流程配置：点画布空白同样会切到它；嵌入模式的定义元数据由宿主管理，不提供入口 -->
-          <span class="toolbar-group" v-if="!onlyDesignShow && !disabled">
-            <el-tooltip content="流程配置" placement="bottom">
-              <el-button size="small" icon="Setting" aria-label="流程配置" @click="openBaseInfo()"></el-button>
-            </el-tooltip>
-          </span>
-          <span class="toolbar-group" v-if="onlyDesignShow && !disabled">
-            <el-tooltip content="保存" placement="bottom"><el-button size="small" class="toolbar-save-btn" aria-label="保存" @click="saveJsonModel">
-              <svg-icon icon-class="save" style="width: 14px; height: 14px;"/>
-            </el-button></el-tooltip>
-          </span>
-          <!-- 操作帮助：右键菜单与快捷键在界面上没有其它入口，这里统一兜底说明 -->
-          <span class="toolbar-group">
-            <el-popover placement="bottom-start" :width="320" trigger="click" popper-class="design-help-popover">
-              <template #reference>
-                <el-button size="small" icon="QuestionFilled" aria-label="操作帮助"></el-button>
-              </template>
-              <div class="design-help">
-                <div class="design-help-title">快捷键</div>
-                <ul class="design-help-list">
-                  <li><span>保存流程</span><kbd>{{ modKey }} + S</kbd></li>
-                  <li><span>撤销 / 重做</span><kbd>{{ modKey }} + Z / ⇧ + {{ modKey }} + Z</kbd></li>
-                  <li><span>删除选中元素</span><kbd>Delete / Backspace</kbd></li>
-                </ul>
-                <div class="design-help-title">鼠标操作</div>
-                <ul class="design-help-list">
-                  <li><span>节点 / 边属性</span><kbd>单击节点或连线</kbd></li>
-                  <li><span>重命名、复制、删除、设为退回线…</span><kbd>右键节点或连线</kbd></li>
-                  <li><span>流程配置（编码 / 名称 / 模型）</span><kbd>单击画布空白</kbd></li>
-                  <li><span>平移画布 / 缩放</span><kbd>空白拖拽 · 滚轮 · ⌘ / Ctrl + 滚轮</kbd></li>
-                </ul>
-                <div class="design-help-title">画布辅助</div>
-                <ul class="design-help-list">
-                  <li><span>框选多个节点</span><kbd>工具栏框选按钮 → 空白拖拽拉框</kbd></li>
-                  <li><span>整体导航、拖动取景框</span><kbd>工具栏小地图按钮</kbd></li>
-                  <li><span>一键整理（按分层自动排版）</span><kbd>工具栏整理按钮，⌘ / Ctrl + Z 可撤销</kbd></li>
-                </ul>
-              </div>
-            </el-popover>
-          </span>
-        </div>
-      </div>
+      <DesignerToolbar
+        :can-undo="canUndo" :can-redo="canRedo" :read-only="disabled"
+        :simulation-active="simulationSessionActive" :simulation-loading="simulationLoading" :simulation-visible="simulationVisible"
+        :selection-mode="selectionMode" :minimap-visible="minimapVisible" :classics="isClassicsModel" :embedded="onlyDesignShow"
+        @zoom="zoomViewport" @undo="undoOrRedo(true)" @redo="undoOrRedo(false)"
+        @selection="toggleSelectionMode" @minimap="toggleMiniMap" @layout="autoLayoutCanvas" @configure="openBaseInfo()"
+        @simulate="openSimulation" @save="saveJsonModel" @download-image="downLoad" @download-json="downJson" @clear="clear"
+      />
 
       <!-- 自定义拖拽侧边栏：延迟显示避免与 LogicFlow DOM 冲突 -->
       <DiagramSidebar
         v-if="sidebarVisible"
         class="diagram-sidebar"
+        v-show="!simulationVisible"
         @dragInNode="handleDragInNode"
       />
 
       <div class="container" ref="containerRef"></div>
+      <SimulationDock
+        v-if="simulationVisible"
+        v-model:variables-text="simulationVariablesText"
+        :loading="simulationLoading"
+        :error="simulationError"
+        :result="simulationResult"
+        :session-active="simulationSessionActive"
+        :auto-running="simulationAutoRunning"
+        :nodes="logicJson.nodes || []"
+        :edges="logicJson.edges || []"
+        @start="startSimulation"
+        @reset="resetSimulation"
+        @close="closeSimulation"
+      />
       <!-- 画布空态引导：必须是 .container 的「兄弟节点」覆盖层！
            LogicFlow 初始化会接管 .container 的 DOM，若 v-if 元素放在其内部，
            节点计数变化引发的 patch 会在同一 flush 里撞上被销毁的锚点，
@@ -140,7 +95,7 @@
 
       <!-- 侧栏开合把手：贴在侧栏左边缘的竖条，宽屏常驻时也保留。
            这是唯一开合入口（宽屏收起后画布吃满整屏；窄屏收起覆盖层） -->
-      <el-tooltip :content="panelCollapsed ? '展开属性面板' : '收起属性面板'" placement="left">
+      <el-tooltip v-if="!simulationVisible" :content="panelCollapsed ? '展开属性面板' : '收起属性面板'" placement="left">
         <button type="button" class="sidebar-handle" :class="{ 'is-collapsed': panelCollapsed }"
                 :aria-expanded="!panelCollapsed" aria-controls="wf-design-sidebar"
                 :aria-label="panelCollapsed ? '展开属性面板' : '收起属性面板'"
@@ -156,7 +111,7 @@
            只是把原来的「点空白弹抽屉 / 点节点弹抽屉」换成常驻容器，内容切换规则不变。
            必须放在 .container 外面！LogicFlow 初始化会接管 .container 的内部 DOM，
            放在里面会被清掉锚点，之后 Vue 每次 patch Design 子树都会 insertBefore null 崩溃 -->
-      <aside id="wf-design-sidebar" class="design-sidebar">
+      <aside id="wf-design-sidebar" class="design-sidebar" v-show="!simulationVisible">
         <!-- 节点 / 边属性：未选中即卸载，下次选中重建（与原先抽屉的 destroy-on-close 等价） -->
         <PropertySetting v-if="nodeClick" ref="propertySettingRef" :node="nodeClick" :lf="lf" :disabled="disabled"
                          :skipConditionShow="skipConditionShow" :nodes="nodes" :skips="skips"
@@ -224,6 +179,7 @@
         <el-button @click="checkDialogVisible = false">知道了</el-button>
       </template>
     </el-dialog>
+
   </div>
 </template>
 
@@ -270,7 +226,7 @@ import InclusiveM from "@/components/design/mimic/js/inclusive";
 import EndM from "@/components/design/mimic/js/end";
 import SkipM from "@/components/design/mimic/js/skip";
 import useAppStore from "@/store/app";
-import {computed, onMounted, onUnmounted, ref, watch} from "vue";
+import {computed, nextTick, onMounted, onUnmounted, ref, watch} from "vue";
 import BaseInfo from "@/components/design/common/vue/baseInfo.vue";
 import initClassicsData from "@/components/design/classics/initClassicsData.json";
 import initMimicData from "@/components/design/mimic/initMimicData.json";
@@ -279,6 +235,9 @@ import EdgeTooltip from "@/components/design/mimic/vue/EdgeTooltip.vue";
 import DiagramSidebar from "@/components/design/common/vue/DiagramSidebar.vue";
 import { useDark } from '@/composables/useDark';
 import { setupAuthListener, cleanupAuthListener } from '@/utils/runtimeAuth';
+import SimulationDock from './SimulationDock.vue'
+import DesignerToolbar from './DesignerToolbar.vue'
+import { useFlowSimulation } from './useFlowSimulation'
 
 const appStore = useAppStore();
 const appParams = computed(() => useAppStore().appParams);
@@ -286,6 +245,7 @@ const appParams = computed(() => useAppStore().appParams);
 const { proxy } = getCurrentInstance();
 
 const lf = ref(null);
+const containerRef = ref(null);
 const definitionId = ref();
 const nodeClick = ref(null);
 const disabled = ref(false);
@@ -557,8 +517,26 @@ function suppressDirty(duration = 400) {
 const checkErrorList = ref([]);
 const checkDialogVisible = ref(false);
 
-// 快捷键提示里的修饰键：Mac 显示 ⌘，其它平台显示 Ctrl
-const modKey = computed(() => (/mac/i.test(navigator.userAgent || '') ? '⌘' : 'Ctrl'));
+const {
+  visible: simulationVisible,
+  variablesText: simulationVariablesText,
+  loading: simulationLoading,
+  error: simulationError,
+  result: simulationResult,
+  sessionActive: simulationSessionActive,
+  autoRunning: simulationAutoRunning,
+  open: openSimulation,
+  close: closeSimulation,
+  reset: resetSimulation,
+  start: startSimulation,
+  handleNodeClick: handleSimulationNodeClick
+} = useFlowSimulation({
+  lf,
+  logicJson,
+  definitionId,
+  containerRef,
+  suppressDirty
+});
 
 /** 焦点是否落在可输入元素上：快捷键不应劫持正常输入 */
 function isEditableTarget(target) {
@@ -640,6 +618,7 @@ function locateCheckError(item, closeDialog = true) {
  * 焦点落在输入控件里时一律不劫持：输入框内的删除 / 撤销是正常编辑行为。
  */
 function onGlobalKeydown(e) {
+  if (simulationSessionActive.value) return;
   const isMod = e.metaKey || e.ctrlKey;
   if (isMod && (e.key === 's' || e.key === 'S')) {
     e.preventDefault();
@@ -1126,6 +1105,7 @@ function modelValuePayload(json) {
 }
 
 async function saveJsonModel() {
+  if (simulationSessionActive.value) return;
   const loadingInstance = ElLoading.service(({fullscreen: true, text: "保存中，请稍等"}))
   // 保存前复用离开校验：字段错误（含组签配置）未修正时不得绕过节点面板直接提交
   if (nodeClick.value && !(await propertySettingRef.value?.confirmLeave?.())) {
@@ -1509,19 +1489,21 @@ function initEvent() {
 
     // 网关节点单击事件：仿钉钉模式点网关 = 打开「加节点」菜单，属性面板不跟着切（沿用原行为）
     eventCenter.on('node:click', (args) => {
+      if (handleSimulationNodeClick(args.data.id)) return;
       if (isGateWay(args.data.type)) {
         gatewayAddNode(lf.value, args.data);
       }
     })
 
     eventCenter.on('edit:node', (args) => {
-      if (args.click) {
+      if (args.click && !simulationSessionActive.value) {
         showProperty(lf.value.getNodeModelById(args.id))
       }
     })
 
     // 单击边
     eventCenter.on('show:EdgeSetting', (args) => {
+      if (simulationSessionActive.value) return;
       const edgeModel = lf.value.getEdgeModelById(args.id)
       const nodeModel = lf.value.getNodeModelById(edgeModel.sourceNodeId);
       // 属性面板只留给网关出线：只有那里有「跳转名称 + 跳转条件」这类真配置量。
@@ -1535,6 +1517,7 @@ function initEvent() {
 
     // 鼠标进入边
     eventCenter.on('show:EdgeTooltip', (args) => {
+      if (simulationSessionActive.value) return;
       tooltipVisible.value = true;
       tooltipPosition.value = { x: args.e.clientX, y: args.e.clientY };
       tooltipEdge.value = lf.value.getEdgeModelById(args.id)
@@ -1568,11 +1551,13 @@ function initEvent() {
       if (Date.now() - lastDragEndAt < 250) {
         return
       }
+      if (handleSimulationNodeClick(args.data.id)) return;
       showProperty(args.data)
     })
 
     // 边单击（事件名里的空格会被 EventCenter 自动 trim）
     eventCenter.on('edge:click', (args) => {
+      if (simulationSessionActive.value) return;
       const nodeModel = lf.value.getNodeModelById(args.data.sourceNodeId);
       // 同仿钉钉模式：属性面板只给网关出线，非网关出线的跳转类型走右键菜单
       if (!['serial', 'inclusive'].includes(nodeModel['type'])) {
@@ -1599,6 +1584,7 @@ function initEvent() {
   })
 
   eventCenter.on('blank:click', () => {
+    if (simulationSessionActive.value) return;
     // 常驻侧栏：点画布空白 = 回到「流程配置」（原先是弹流程配置抽屉）。
     // 若当前有节点属性在编，先做一次离开校验；窄屏下顺手收起侧栏把画布让出来。
     openBaseInfo(false)
@@ -1653,7 +1639,7 @@ const undoOrRedo = async (undo) => {
 };
 //清空画布：破坏性操作，先确认再执行
 const clear = async () => {
-    if (disabled.value) return;
+    if (disabled.value || simulationSessionActive.value) return;
     try {
         await ElMessageBox.confirm('清空会删除画布上的全部节点与连线（不影响已保存的数据），确定继续？', '清空画布', {
             confirmButtonText: '清空',
@@ -1733,6 +1719,10 @@ async function downJson() {
 
 /* 收起后画布吃满整屏（窄屏本来就是覆盖层，inset 已为 0） */
 .design-root.is-panel-collapsed {
+  --wf-canvas-inset: 0px;
+}
+
+.design-root.is-simulation {
   --wf-canvas-inset: 0px;
 }
 
@@ -2061,7 +2051,27 @@ html.dark .container :deep(.lf-container-bg) {
   flex: 0 0 auto;
   min-width: 120px;
   display: flex;
+  align-items: center;
+  gap: 8px;
   justify-content: flex-end;
+}
+
+.header-right .el-button + .el-button {
+  margin-left: 0;
+}
+
+.simulation-entry-btn {
+  border-radius: 10px;
+  border-color: var(--wf-border-light, #e4e7ed);
+  background: var(--wf-bg-white, #fff);
+  color: var(--wf-primary, #409eff);
+}
+
+.simulation-entry-btn:hover:not(:disabled),
+.simulation-entry-btn.is-active {
+  border-color: var(--wf-primary, #409eff);
+  background: var(--wf-primary-light, #ecf5ff);
+  color: var(--wf-primary, #409eff);
 }
 
 /* ========== 流程名称 ========== */
@@ -2171,56 +2181,6 @@ html.dark .flow-name {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28);
 }
 
-/* ========== 工具栏操作帮助（popover 挂到 body，必须写全局样式） ========== */
-.design-help {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-.design-help-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--wf-text-secondary, #909399);
-  margin: 2px 0 8px;
-}
-
-.design-help-title:not(:first-child) {
-  margin-top: 14px;
-}
-
-.design-help-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.design-help-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
-  font-size: 13px;
-  color: var(--wf-text-primary, #303133);
-}
-
-.design-help-list kbd {
-  flex: none;
-  padding: 2px 6px;
-  border-radius: var(--wf-radius-sm, 4px);
-  border: 1px solid var(--wf-border-light, #dcdfe6);
-  background: var(--wf-bg-page, #f5f7fa);
-  color: var(--wf-text-regular, #606266);
-  font-family: inherit;
-  font-size: 12px;
-}
-
-html.dark .design-help-list kbd {
-  border-color: var(--wf-border-color, #333333);
-  background: rgba(255, 255, 255, 0.06);
-  color: #e5e5e5;
-}
-
 /* ========== 保存前检查清单 ========== */
 .flow-check-dialog .flow-check-desc {
   margin: 0 0 12px;
@@ -2288,13 +2248,11 @@ html.dark .design-header {
 }
 
 /* 暗黑模式：保存按钮统一主色，扁平 */
-html.dark .save-btn,
-html.dark .toolbar-save-btn {
+html.dark .save-btn {
   background: var(--wf-primary, #409eff) !important;
   box-shadow: none !important;
 }
-html.dark .save-btn:hover,
-html.dark .toolbar-save-btn:hover {
+html.dark .save-btn:hover {
   background: var(--wf-primary-dark, #2b7de9) !important;
 }
 
@@ -2304,107 +2262,10 @@ html.dark .el-header {
   background-color: transparent;
 }
 
-html.dark .design-toolbar {
-  background: var(--wf-bg-white, #1d1e1f);
-  border-color: var(--wf-border-color, #333);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-}
-
-html.dark .toolbar-group {
-  border-right-color: var(--wf-border-color, #333);
-
-  .el-button {
-    color: var(--wf-text-regular, #b0b0b0);
-    background-color: transparent;
-    border: none;
-
-    &:hover,
-    &:focus {
-      color: var(--wf-primary);
-      background-color: rgba(64, 158, 255, 0.12);
-      border: none;
-    }
-  }
-}
-
 /* flow-name 的暗黑样式已在 L830-832 通过 CSS 变量 + !important 处理 */
 
 html.dark .logo-text {
   color: var(--wf-text-secondary);
-}
-
-/* ========== 工具栏：浮在画布右上的图标组 ========== */
-.design-toolbar {
-  position: absolute;
-  top: 12px;
-  /* 右侧让开常驻侧栏 */
-  right: calc(var(--wf-canvas-inset, 0px) + 16px);
-  z-index: 10;
-  display: inline-flex;
-  align-items: center;
-  padding: 4px;
-  background: var(--wf-bg-white, #fff);
-  border: 1px solid var(--wf-border-lighter, #ebeef5);
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(29, 33, 41, 0.08);
-  transition: right var(--wf-panel-ease, 0.24s ease);
-}
-
-.toolbar-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 4px;
-  margin: 0;
-  border-right: 1px solid var(--wf-border-lighter, #ebeef5);
-}
-
-.toolbar-group .el-button {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  margin: 0;
-  border: none;
-  background: transparent;
-  color: var(--wf-text-regular, #606266);
-  border-radius: 8px;
-}
-
-.toolbar-group .el-button:hover,
-.toolbar-group .el-button:focus {
-  color: var(--wf-primary, #409eff);
-  background: var(--wf-primary-light, #ecf5ff);
-  border: none;
-}
-
-.toolbar-group:last-child {
-  border-right: none;
-  padding-right: 0;
-}
-
-/* ========== 工具栏内保存按钮 ========== */
-.toolbar-save-btn {
-  background: var(--wf-primary, #409eff) !important;
-  border: none !important;
-  color: #fff !important;
-  font-weight: 500;
-  border-radius: 8px !important;
-  box-shadow: none;
-  transition: background-color 0.2s ease !important;
-}
-
-.toolbar-save-btn:hover {
-  background: var(--wf-primary-dark, #2b7de9) !important;
-}
-
-/* ========== 工具栏开关态（框选 / 小地图）：常驻蓝，表达"当前已打开" ========== */
-.toolbar-group .el-button.is-active {
-  color: var(--wf-primary, #409eff);
-  background: var(--wf-primary-light, #ecf5ff);
-}
-
-html.dark .toolbar-group .el-button.is-active {
-  background: rgba(64, 158, 255, 0.18);
 }
 
 /* ========== 画布辅助：框选选区 ========== */
@@ -2502,19 +2363,6 @@ html.dark .container .lf-mini-map .lf-graph {
     font-size: 13px;
   }
 
-  .toolbar-group {
-    gap: 2px;
-    padding-right: 8px;
-    margin-right: 8px;
-  }
-
-  /* 平板端工具栏仍浮在右上 */
-  .design-toolbar {
-    top: 8px;
-    right: calc(var(--wf-canvas-inset, 0px) + 8px);
-    padding: 3px;
-  }
-
   /* Logo 水印隐藏，避免遮挡 */
   .logo-text {
     display: none;
@@ -2572,26 +2420,6 @@ html.dark .container .lf-mini-map .lf-graph {
     height: 14px;
   }
 
-  /* 工具栏：保持右上浮层，窄屏可横向滑 */
-  .design-toolbar {
-    top: 8px;
-    right: 8px;
-    max-width: calc(100% - 16px);
-    white-space: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-  .design-toolbar::-webkit-scrollbar {
-    display: none;
-  }
-
-  .toolbar-group .el-button {
-    width: 28px;
-    height: 28px;
-  }
-
   /* 画布容器高度调整 */
   .container {
     height: calc(100dvh - 90px);
@@ -2629,14 +2457,6 @@ html.dark .container .lf-mini-map .lf-graph {
   .save-btn .save-icon {
     width: 12px;
     height: 12px;
-  }
-
-  /* 隐藏工具栏分隔线，节省空间 */
-  .toolbar-group {
-    padding-right: 2px;
-    margin-right: 2px;
-    border-right: none;
-    gap: 2px;
   }
 
   /* 画布容器更矮 */

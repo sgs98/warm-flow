@@ -20,9 +20,13 @@ import org.dromara.warm.flow.core.dto.DefJson;
 import org.dromara.warm.flow.core.dto.FlowDto;
 import org.dromara.warm.flow.core.entity.Form;
 import org.dromara.warm.flow.core.entity.Instance;
+import org.dromara.warm.flow.core.invoker.FrameInvoker;
 import org.dromara.warm.flow.ui.dto.HandlerFeedBackDto;
 import org.dromara.warm.flow.ui.dto.HandlerQuery;
+import org.dromara.warm.flow.ui.dto.SimulationRequest;
+import org.dromara.warm.flow.ui.dto.SimulationResult;
 import org.dromara.warm.flow.ui.service.DesignerAuth;
+import org.dromara.warm.flow.ui.service.FlowSimulationService;
 import org.dromara.warm.flow.ui.service.WarmFlowService;
 import org.dromara.warm.flow.ui.vo.*;
 import org.springframework.transaction.annotation.Transactional;
@@ -69,6 +73,22 @@ public class WarmFlowController {
     public ApiResult<DefJson> queryDef(@PathVariable(value = "id", required = false) Long id) {
         DesignerAuth.check();
         return WarmFlowService.queryDef(id);
+    }
+
+    /**
+     * 使用当前设计器草稿执行试运行。
+     *
+     * @param request 试运行请求
+     * @return 试运行结果
+     */
+    @PostMapping("/simulate")
+    public ApiResult<SimulationResult> simulate(@RequestBody SimulationRequest request) {
+        DesignerAuth.check();
+        FlowSimulationService service = FrameInvoker.getBean(FlowSimulationService.class);
+        if (service == null) {
+            return ApiResult.fail("宿主未配置设计器试运行服务");
+        }
+        return ApiResult.ok(service.simulate(request));
     }
 
     /**

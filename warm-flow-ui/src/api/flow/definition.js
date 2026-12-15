@@ -27,6 +27,15 @@ export function queryDef(id) {
   })
 }
 
+// 使用当前未保存草稿执行试运行
+export function simulateJson(data) {
+  return request({
+    url: urlPrefix + 'warm-flow/simulate',
+    method: 'post',
+    data: data
+  })
+}
+
 // 获取流程图
 export function queryFlowChart(id) {
   return request({

@@ -17,9 +17,17 @@ package org.dromara.warm.flow.ui.config;
 
 import org.dromara.warm.flow.ui.controller.DesignerAuthExceptionHandler;
 import org.dromara.warm.flow.ui.controller.WarmFlowController;
+import org.dromara.warm.flow.ui.service.FlowSimulationService;
+import org.dromara.warm.flow.ui.service.impl.DefaultFlowSimulationService;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -32,6 +40,18 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @ConditionalOnProperty(value = "warm-flow.ui", havingValue = "true", matchIfMissing = true)
 @Import({WarmFlowController.class, DesignerAuthExceptionHandler.class})
 public class WarmFlowUiConfig implements WebMvcConfigurer {
+
+    @Bean
+    @ConditionalOnMissingBean(FlowSimulationService.class)
+    public FlowSimulationService flowSimulationService(ObjectProvider<PlatformTransactionManager> transactionManager) {
+        PlatformTransactionManager manager = transactionManager.getIfAvailable();
+        TransactionTemplate template = manager == null ? null : new TransactionTemplate(manager);
+        if (template != null) {
+            template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        }
+        return new DefaultFlowSimulationService(template);
+    }
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         /** warm-flow配置 */

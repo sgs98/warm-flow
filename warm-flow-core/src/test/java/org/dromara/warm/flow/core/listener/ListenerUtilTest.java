@@ -54,6 +54,7 @@ class ListenerUtilTest {
     @BeforeEach
     void setUp() {
         invoked.clear();
+        RecordingGlobalListener.invoked.clear();
         FrameInvoker.setBeanFunction(clazz -> {
             if (GlobalListener.class.isAssignableFrom(clazz)) {
                 return new RecordingGlobalListener();
@@ -107,6 +108,20 @@ class ListenerUtilTest {
         FlowEngine.initGlobalListener();
         assertThrows(IllegalStateException.class, () -> ListenerUtil.executeStart(variable));
         assertEquals(0, RecordingGlobalListener.invoked.size());
+    }
+
+    @Test
+    void suppressionSkipsAllListenersAndRestoresAfterScope() {
+        FlowEngine.initGlobalListener();
+        ListenerVariable variable = variable(node("start", OK_LISTENER));
+        try (ListenerUtil.ListenerSuppression ignored = ListenerUtil.suppressListeners()) {
+            ListenerUtil.executeStart(variable);
+            assertEquals(0, invoked.size());
+            assertEquals(0, RecordingGlobalListener.invoked.size());
+        }
+        ListenerUtil.executeStart(variable);
+        assertEquals(1, invoked.size());
+        assertEquals(List.of("start"), RecordingGlobalListener.invoked);
     }
 
     static class ThrowingListener implements Listener {

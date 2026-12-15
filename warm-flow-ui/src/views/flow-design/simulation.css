@@ -1,0 +1,91 @@
+.container .lf-node.wf-simulation-node-passed .lf-node-content {
+  filter: drop-shadow(0 0 7px rgba(103, 194, 58, 0.4));
+}
+
+.container .lf-node.wf-simulation-node-current .lf-node-content {
+  filter: drop-shadow(0 0 9px rgba(64, 158, 255, 0.52));
+  cursor: pointer;
+}
+
+.container .lf-node.wf-simulation-node-passed .mimic-node,
+.container .lf-node.wf-simulation-node-passed .mimic-terminal {
+  outline: 2px solid rgba(103, 194, 58, 0.7);
+  outline-offset: 3px;
+}
+
+.container .lf-node.wf-simulation-node-current .mimic-node,
+.container .lf-node.wf-simulation-node-current .mimic-terminal {
+  outline: 3px solid rgba(64, 158, 255, 0.75);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(64, 158, 255, 0.12), 0 8px 22px rgba(64, 158, 255, 0.2);
+  cursor: pointer;
+}
+
+.container .lf-edge.wf-simulation-edge-passed > g:first-child > path {
+  stroke: var(--wf-success, #67c23a) !important;
+  stroke-width: 3px !important;
+}
+
+.container .lf-edge.wf-simulation-edge-latest > g:first-child > path {
+  stroke: var(--wf-primary, #409eff) !important;
+  stroke-width: 3.5px !important;
+  filter: drop-shadow(0 0 3px rgba(64, 158, 255, 0.55));
+}
+
+.wf-simulation-overlay {
+  pointer-events: none;
+}
+
+.wf-simulation-ring-passed {
+  fill: none;
+  stroke: rgba(103, 194, 58, 0.72);
+  stroke-width: 2;
+}
+
+.wf-simulation-ring-current {
+  fill: none;
+  stroke: var(--wf-primary, #409eff);
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 4px rgba(64, 158, 255, 0.55));
+}
+
+.wf-simulation-current-halo {
+  fill: rgba(64, 158, 255, 0.045);
+  stroke: rgba(64, 158, 255, 0.28);
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: simulation-ring-breathe 1.6s ease-in-out infinite;
+}
+
+.wf-simulation-check-badge {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: simulation-badge-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wf-simulation-runner {
+  pointer-events: none;
+}
+
+@keyframes simulation-ring-breathe {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+}
+
+@keyframes simulation-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
