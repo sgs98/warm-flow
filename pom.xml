@@ -5,17 +5,17 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>io.github.sgs98</groupId>
-    <artifactId>warm-flow</artifactId>
+    <artifactId>warm-flow-plus</artifactId>
     <version>2.1.2</version>
     <packaging>pom</packaging>
 
-    <name>warm-flow</name>
+    <name>warm-flow-plus</name>
     <description>Warm-Flow is a flow</description>
-    <url>https://github.com/sgs98/warm-flow</url>
+    <url>https://github.com/sgs98/warm-flow-plus</url>
 
     <issueManagement>
         <system>Github Issue</system>
-        <url>https://github.com/sgs98/warm-flow/issues</url>
+        <url>https://github.com/sgs98/warm-flow-plus/issues</url>
     </issueManagement>
     <licenses>
         <license>
@@ -24,8 +24,8 @@
         </license>
     </licenses>
     <scm>
-        <connection>https://github.com/sgs98/warm-flow.git</connection>
-        <url>https://github.com/sgs98/warm-flow</url>
+        <connection>https://github.com/sgs98/warm-flow-plus.git</connection>
+        <url>https://github.com/sgs98/warm-flow-plus</url>
     </scm>
     <developers>
         <developer>
@@ -56,13 +56,13 @@
     </developers>
 
     <modules>
-        <module>warm-flow-core</module>
-        <module>warm-flow-orm</module>
-        <module>warm-flow-plugin</module>
+        <module>warm-flow-plus-core</module>
+        <module>warm-flow-plus-orm</module>
+        <module>warm-flow-plus-plugin</module>
     </modules>
 
     <properties>
-        <warm-flow>${project.version}</warm-flow>
+        <warm-flow-plus>${project.version}</warm-flow-plus>
 
         <!-- 环境版本：JDK 17 基线，编译级别统一由根管理 -->
         <maven.compiler.release>17</maven.compiler.release>
@@ -191,83 +191,83 @@
 <!--                <version>${mybatis-plus.version}</version>-->
 <!--            </dependency>-->
 
-            <!-- warm-flow自身 依赖 -->
+            <!-- warm-flow-plus自身 依赖 -->
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-core</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-core</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-mybatis-core</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-mybatis-core</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-mybatis-sb3-starter</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-mybatis-sb3-starter</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-mybatis-sb4-starter</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-mybatis-sb4-starter</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-mybatis-plus-core</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-mybatis-plus-core</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-mybatis-plus-sb3-starter</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-mybatis-plus-sb3-starter</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-mybatis-plus-sb4-starter</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-mybatis-plus-sb4-starter</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-plugin-modes-sb</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-plugin-modes-sb</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-plugin-json-v1</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-plugin-json-v1</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-plugin-json-jackson3</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-plugin-json-jackson3</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-plugin-vue3-ui</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-plugin-vue3-ui</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-plugin-ui-core</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-plugin-ui-core</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
             <dependency>
                 <groupId>io.github.sgs98</groupId>
-                <artifactId>warm-flow-plugin-ui-sb-web</artifactId>
-                <version>${warm-flow}</version>
+                <artifactId>warm-flow-plus-plugin-ui-sb-web</artifactId>
+                <version>${warm-flow-plus}</version>
             </dependency>
 
         </dependencies>
@@ -325,7 +325,7 @@
                 <configuration>
                     <archive>
                         <manifestEntries>
-                            <Implementation-Version>${warm-flow}</Implementation-Version>
+                            <Implementation-Version>${warm-flow-plus}</Implementation-Version>
                         </manifestEntries>
                     </archive>
                 </configuration>
@@ -390,7 +390,7 @@
                             <!-- 是否自动发布，false 需在 https://central.sonatype.com/publishing 手动发布 -->
                             <autoPublish>true</autoPublish>
                             <waitUntil>published</waitUntil>
-                            <deploymentName>warm-flow-${project.version}</deploymentName>
+                            <deploymentName>warm-flow-plus-${project.version}</deploymentName>
                         </configuration>
                     </plugin>
                 </plugins>
@@ -404,12 +404,12 @@
                 <repository>
                     <id>github</id>
                     <name>GitHub sgs98 Apache Maven Packages</name>
-                    <url>https://maven.pkg.github.com/sgs98/warm-flow</url>
+                    <url>https://maven.pkg.github.com/sgs98/warm-flow-plus</url>
                 </repository>
                 <snapshotRepository>
                     <id>github</id>
                     <name>GitHub sgs98 Apache Maven Packages</name>
-                    <url>https://maven.pkg.github.com/sgs98/warm-flow</url>
+                    <url>https://maven.pkg.github.com/sgs98/warm-flow-plus</url>
                 </snapshotRepository>
             </distributionManagement>
         </profile>

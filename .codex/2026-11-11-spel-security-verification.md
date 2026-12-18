@@ -13,13 +13,13 @@
 聚焦红灯及绿灯：
 
 ```bash
-mvn -o -pl warm-flow-plugin/warm-flow-plugin-modes/warm-flow-plugin-modes-sb -am -Dtest=SpelSecurityTest -Dsurefire.failIfNoSpecifiedTests=false test
+mvn -o -pl warm-flow-plus-plugin/warm-flow-plus-plugin-modes/warm-flow-plus-plugin-modes-sb -am -Dtest=SpelSecurityTest -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
 默认反应堆最终回归：
 
 ```bash
-mvn -o -pl warm-flow-plugin/warm-flow-plugin-modes/warm-flow-plugin-modes-sb -am test
+mvn -o -pl warm-flow-plus-plugin/warm-flow-plus-plugin-modes/warm-flow-plus-plugin-modes-sb -am test
 ```
 
 ## 验证限制
@@ -27,7 +27,7 @@ mvn -o -pl warm-flow-plugin/warm-flow-plugin-modes/warm-flow-plugin-modes-sb -am
 Boot 4 完整 Maven 上游反应堆尝试的命令：
 
 ```bash
-mvn -o -pl warm-flow-plugin/warm-flow-plugin-modes/warm-flow-plugin-modes-sb -am -Dspringboot3.version=4.0.8 -Dtest=SpelSecurityTest -Dsurefire.failIfNoSpecifiedTests=false test
+mvn -o -pl warm-flow-plus-plugin/warm-flow-plus-plugin-modes/warm-flow-plus-plugin-modes-sb -am -Dspringboot3.version=4.0.8 -Dtest=SpelSecurityTest -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
 该命令在 JSON v1 依赖解析阶段失败：`jackson-core:2.21.5` 的 central 仓库离线缓存记录不满足，未进入表达式模块测试。没有改依赖版本或缓存元数据。隔离 Boot 4 测试验证了本次修改的全部 Java 源文件，但不声称完整 Boot 4 上游反应堆通过；完整 Maven 验证需在依赖缓存满足的环境重跑该命令。

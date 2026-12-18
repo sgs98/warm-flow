@@ -32,7 +32,7 @@ build/
 
 ### Mac OS ###
 .DS_Store
-/warm-flow-ui/.qoder/
+/warm-flow-plus-ui/.qoder/
 
 ### Node / pnpm ###
 node_modules/

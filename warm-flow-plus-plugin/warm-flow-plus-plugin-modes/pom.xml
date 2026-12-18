@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>io.github.sgs98</groupId>
+        <artifactId>warm-flow-plus-plugin</artifactId>
+        <version>2.1.2</version>
+    </parent>
+
+    <name>warm-flow-plus-plugin-modes</name>
+    <artifactId>warm-flow-plus-plugin-modes</artifactId>
+    <packaging>pom</packaging>
+    <url>https://github.com/sgs98/warm-flow-plus</url>
+
+    <modules>
+        <module>warm-flow-plus-plugin-modes-sb</module>
+    </modules>
+
+</project>

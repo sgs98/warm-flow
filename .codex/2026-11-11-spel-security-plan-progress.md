@@ -3,7 +3,7 @@
 Pre-flight: 单一耦合任务，无跨任务接口。
 Ruling: 在用户现有 dev 工作区原位实施，不建立新 worktree或提交 — 明确保护并排除工作区其他功能变更 — 验证需聚焦本次模块以免混淆。
 Ruling: 执行记录保留在 .codex，设计/计划移动到 docs/superpowers 的对应目录；不运行未列出的技能或需要提交的辅助脚本 — 以根 AGENTS 和用户授权为准 — 无 git 提交作为执行记录。
-Task 1: RED — mvn -o -pl warm-flow-plugin/warm-flow-plugin-modes/warm-flow-plugin-modes-sb -am -Dtest=SpelSecurityTest -Dsurefire.failIfNoSpecifiedTests=false test：15 tests, 12 failures, 0 errors；原注入内存替身未被拒绝。
+Task 1: RED — mvn -o -pl warm-flow-plus-plugin/warm-flow-plus-plugin-modes/warm-flow-plus-plugin-modes-sb -am -Dtest=SpelSecurityTest -Dsurefire.failIfNoSpecifiedTests=false test：15 tests, 12 failures, 0 errors；原注入内存替身未被拒绝。
 Task 1: GREEN — 同命令，末轮 55 tests, 0 failures/errors；null 配置、静态调用参数副作用、只读投影 RED→GREEN。Boot 4.0.8/Spring 7.0.9/JUnit 6.0.3/Java 17 的隔离 javac + JUnit Launcher 55 tests 全部通过。默认上游反应堆 core 498 + JSON v1 15 + 当时表达式 54 tests 全部通过。
 Ruling: Boot 4 上游反应堆被 Jackson central 离线缓存记录阻断；不修改版本/缓存元数据，使用已缓存的精确 Boot 4、Spring 7 和 JUnit 6 依赖隔离编译并运行全部改动代码 — 验证本次代码兼容性 — 不能据此声称完整 Boot 4 上游反应堆通过。
 Ruling: 方法白名单开放入口上的公开重载集合，可能的方法签名无法从 SpEL AST 唯一确定 — 最小实现先校验名称至少对应一个公开实例方法、运行期由 Spring resolver 绑定实参，并明确将所有重载/副作用责任交给宿主审查；返回值限制纯数据，单一服务表达式才可返回 ServiceTaskHandler — 若宿主未审查其他重载，可能授权了比预期更宽的入口；迁移文档必须显著警告。

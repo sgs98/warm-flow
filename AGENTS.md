@@ -4,30 +4,30 @@
 
 它综合了：
 
-- 当前 `warm-flow` 仓库的真实模块结构、技术基线与扩展机制。
+- 当前 `warm-flow-plus` 仓库的真实模块结构、技术基线与扩展机制。
 - 上游 dromara/warm-flow 的协作经验与 Apache 2.0 开源协议要求。
 - 工作流引擎作为「公共依赖库（SDK）」对外契约稳定与多生态兼容的长期规则。
 - Karpathy 风格 coding-agent 规则：澄清不确定性、保持简单、避免顺手改无关代码、用可验证结果证明行为。
 
 ## 项目概览
 
-`warm-flow` 是基于上游 [dromara/warm-flow](https://gitee.com/dromara/warm-flow) 二次开发的国产轻量级工作流引擎，**不是 [Dromara](https://dromara.org/) 社区的官方项目**，由 Warm-Flow 社区共同维护。当前 Maven 发布坐标为 `groupId=io.github.sgs98`，发布到 Maven 中央仓库供他人依赖。它**是一个被集成的类库 / SDK，不是业务应用**：简洁轻量（核心仅 8 张表，事件能力默认关闭）、五脏俱全、扩展性强，可通过 jar 包快速集成流程设计器，原生支持经典与仿钉钉双模式。
+`warm-flow-plus` 源于上游 [dromara/warm-flow](https://gitee.com/dromara/warm-flow) 二次开发的国产轻量级工作流引擎，**不是 [Dromara](https://dromara.org/) 社区的官方项目**，由 warm-flow-plus 社区独立维护。当前 Maven 发布坐标为 `groupId=io.github.sgs98`，发布到 Maven 中央仓库供他人依赖。它**是一个被集成的类库 / SDK，不是业务应用**：简洁轻量（核心仅 8 张表，事件能力默认关闭）、五脏俱全、扩展性强，可通过 jar 包快速集成流程设计器，原生支持经典与仿钉钉双模式。
 
 核心定位决定了最高优先约束：**对外公共 API、实体字段、数据库表结构、配置项都是契约，向后兼容是红线**；**核心引擎与具体框架 / ORM / JSON 库解耦**。
 
 顶层结构（Maven 反应堆模块 + 前端 + 脚本）：
 
-- `warm-flow-core`：流程引擎核心，**框架无关、ORM 无关、JSON 库无关**。流程定义 / 节点 / 跳转 / 实例 / 任务 / 历史任务 / 用户 / 表单 / 事件等待的实体、服务、抽象 DAO、处理器、监听器、条件与办理人表达式策略、内置定时器、ID 生成、SPI 入口。
-- `warm-flow-orm`：ORM 适配层，实现 core 的 `WarmDao` 与实体。按「ORM × 框架」矩阵展开：
-  - `warm-flow-mybatis`：`*-core` + `*-sb3-starter`(SpringBoot3) + `*-sb4-starter`(SpringBoot4)。
-  - `warm-flow-mybatis-plus`：同上三件套。
-- `warm-flow-plugin`：可插拔扩展。
-  - `warm-flow-plugin-modes`：Spring 框架模式与 SpEL 表达式实现（`*-sb`）。
-  - `warm-flow-plugin-json`：JSON 序列化实现（`*-json-v1`：snack/snack4/jackson/fastjson2/gson；`*-json-jackson3`）。
-  - `warm-flow-plugin-ui`：设计器 / 流程图后端（`*-ui-core`、`*-ui-sb-web`、`*-vue3-ui`）。
-- `warm-flow-ui`：流程设计器**前端工程（Vue3 + yarn）**，独立于 Maven 反应堆，不被父 `pom.xml` 的 `<modules>` 纳入。
+- `warm-flow-plus-core`：流程引擎核心，**框架无关、ORM 无关、JSON 库无关**。流程定义 / 节点 / 跳转 / 实例 / 任务 / 历史任务 / 用户 / 表单 / 事件等待的实体、服务、抽象 DAO、处理器、监听器、条件与办理人表达式策略、内置定时器、ID 生成、SPI 入口。
+- `warm-flow-plus-orm`：ORM 适配层，实现 core 的 `WarmDao` 与实体。按「ORM × 框架」矩阵展开：
+  - `warm-flow-plus-mybatis`：`*-core` + `*-sb3-starter`(SpringBoot3) + `*-sb4-starter`(SpringBoot4)。
+  - `warm-flow-plus-mybatis-plus`：同上三件套。
+- `warm-flow-plus-plugin`：可插拔扩展。
+  - `warm-flow-plus-plugin-modes`：Spring 框架模式与 SpEL 表达式实现（`*-sb`）。
+  - `warm-flow-plus-plugin-json`：JSON 序列化实现（`*-json-v1`：snack/snack4/jackson/fastjson2/gson；`*-json-jackson3`）。
+  - `warm-flow-plus-plugin-ui`：设计器 / 流程图后端（`*-ui-core`、`*-ui-sb-web`、`*-vue3-ui`）。
+- `warm-flow-plus-ui`：流程设计器**前端工程（Vue3 + yarn）**，独立于 Maven 反应堆，不被父 `pom.xml` 的 `<modules>` 纳入。
 - `sql/`：建表与升级脚本，按数据库分目录：`mysql/`、`oracle/`、`postgresql/`、`sqlserver/`；每库一份全量建表脚本（文件名各库略有差异，如 `warm-flow-all.sql` / `oracle-wram-flow-all.sql` / `sqlserver.sql`），MySQL 另有 `v1-upgrade/` 版本升级脚本。
-- 测试分两处：仓库内 `warm-flow-core/src/test`（54 个）与 `warm-flow-orm/**/src/test`（5 个）维护单元 / 特性 / H2 SQL 测试（JUnit 5）；跨库、跨生态的集成测试在独立仓库 `warm-flow-test`（gitee）。
+- 测试分两处：仓库内 `warm-flow-plus-core/src/test`（54 个）与 `warm-flow-plus-orm/**/src/test`（5 个）维护单元 / 特性 / H2 SQL 测试（JUnit 5）；跨库、跨生态的集成测试在独立仓库 `warm-flow-test`（gitee）。
 
 ## 技术基线
 
@@ -36,9 +36,9 @@
 - **多 JSON**：snack3 3.2.139、snack4 4.0.59、jackson 2.22.2、jackson3 3.2.2、fastjson2 2.0.65、gson 2.14.0。
 - **多数据库**：MySQL、Oracle、PostgreSQL、SQL Server（其它库转换表结构即可）。
 - **基础依赖**：Lombok、`slf4j-api`（仅 API，不绑定日志实现）、JUnit 5（`org.junit.jupiter`，core 自带测试用）。
-- **依赖版本统一在父 `pom.xml` 的 `dependencyManagement` 与 `properties` 管理**，子模块不私自写死或改版本号；版本属性 `${warm-flow}` 跟随 `${project.version}`。
+- **依赖版本统一在父 `pom.xml` 的 `dependencyManagement` 与 `properties` 管理**，子模块不私自写死或改版本号；版本属性 `${warm-flow-plus}` 跟随 `${project.version}`。
 
-## 架构与扩展机制（warm-flow 的灵魂，改动前必须理解）
+## 架构与扩展机制（warm-flow-plus 的灵魂，改动前必须理解）
 
 引擎通过几个解耦点做到「核心与框架无关、可多生态适配」，**这是本仓库最重要的设计约束，破坏它等于破坏整个工程**：
 
@@ -82,13 +82,13 @@
 
 ## 模块级 AGENTS.md 与 CLAUDE.md
 
-- 每个顶层模块（`warm-flow-core`、`warm-flow-orm`、`warm-flow-plugin`、`warm-flow-ui`）下都有一份模块级 `AGENTS.md`，**只写本模块差异**（职责、改动前必读、高风险点、聚焦验证），通用规范一律指向根 `AGENTS.md`。
+- 每个顶层模块（`warm-flow-plus-core`、`warm-flow-plus-orm`、`warm-flow-plus-plugin`、`warm-flow-plus-ui`）下都有一份模块级 `AGENTS.md`，**只写本模块差异**（职责、改动前必读、高风险点、聚焦验证），通用规范一律指向根 `AGENTS.md`。
 - 根 `CLAUDE.md` 是「以 `AGENTS.md` 为唯一来源」的红线摘要，不承载独有规则。
 - 同一条规则只维护一处：通用规则进根 `AGENTS.md`，模块差异进模块级 `AGENTS.md`，避免多处漂移。开始任务前先读根 `AGENTS.md`，再读所在模块级 `AGENTS.md`。
 
 ## 品牌与版权保护
 
-- 不要移除、替换或弱化 `warm-flow`、`Warm-Flow`、`dromara`、`org.dromara.warm` 包名、模块名、启动 banner、作者信息（`may` / `1742057357@qq.com` 等 `developers`）、README 中的 Star/Fork/License 徽章与文档链接，除非用户明确要求。
+- 不要移除、替换或弱化 `warm-flow-plus` 品牌、`dromara`、`org.dromara.warm` 包名、模块名、启动 banner、作者信息（`may` / `1742057357@qq.com` 等 `developers`）、README 中的 Star/Fork/License 徽章与文档链接，除非用户明确要求。
 - **每个 Java 文件保留 Apache 2.0 license header**（`Copyright 2026, may (1742057357@qq.com).` 开头的注释块）。新增 Java 文件必须照抄现有 header、`package`、Lombok 与注释风格。
 - 保留现有中文 README、中文注释、类注释中的 `@author warm` 与 `@since`，不要批量改成英文或通用模板。
 - 不改动 `LICENSE`，不弱化「永久开源免费、无商业版」的项目声明。
@@ -101,7 +101,7 @@
 - **L1**：模块内多文件改动、服务逻辑、工具类、单个 starter 适配、单库 SQL 增改。收集上下文，简短规划，小步编辑，编译受影响模块。
 - **L2**：core 公共 API / 实体 / 抽象 DAO 改动、扩展机制（`FlowEngine` / `FrameInvoker` / SPI / 自动装配）改动、跨生态（SB3/4）行为、跨 ORM 行为、多数据库表结构 / 升级脚本、版本发布、流程状态机语义、事件运行时与定时器一致性语义。必要时在 `.codex/` 或 `docs/` 记录关键决策与验证细节。
 
-## 兼容性红线（warm-flow 最关键的约束）
+## 兼容性红线（warm-flow-plus 最关键的约束）
 
 ### 2. 对外契约向后兼容
 
@@ -110,7 +110,7 @@
 
 ### 3. 框架与 ORM 解耦
 
-- `warm-flow-core` **禁止**出现 `org.springframework.*`、`com.baomidou.*` 等具体框架 / ORM 依赖与 import（当前 core 已做到零此类依赖，必须保持）。
+- `warm-flow-plus-core` **禁止**出现 `org.springframework.*`、`com.baomidou.*` 等具体框架 / ORM 依赖与 import（当前 core 已做到零此类依赖，必须保持）。
 - 框架差异通过 `FrameInvoker`、SPI、各 starter 解决；ORM 差异通过 `WarmDao` 实现与各 orm 模块解决。
 
 ### 4. 多生态对齐
@@ -144,30 +144,30 @@
 
 ## 扩展开发指引（新增生态 / ORM / JSON / DB）
 
-- **新增 JSON 实现**：实现 core 的 `JsonConvert`，放到 `warm-flow-plugin-json`，并加 `META-INF/services/org.dromara.warm.flow.core.json.JsonConvert`。
-- **新增 ORM 支持**：在 `warm-flow-orm` 下按现有三件套（`core` + `sb3`/`sb4` starter）建模块，实现 `WarmDao`、实体与 ID 生成适配。
+- **新增 JSON 实现**：实现 core 的 `JsonConvert`，放到 `warm-flow-plus-plugin-json`，并加 `META-INF/services/org.dromara.warm.flow.core.json.JsonConvert`。
+- **新增 ORM 支持**：在 `warm-flow-plus-orm` 下按现有三件套（`core` + `sb3`/`sb4` starter）建模块，实现 `WarmDao`、实体与 ID 生成适配。
 - **新增框架适配**：提供注入 `FrameInvoker` 的启动逻辑与对应 Spring 自动装配文件（`META-INF/spring/...AutoConfiguration.imports`）。
 - **新增数据库**：补四套之外的脚本目录与全量脚本，并验证 `dataSourceType` / 分页 / 方言。
 - 以上均为 L2，先评估必要性与对现有矩阵的影响，再实施。
 
 ## 验证规则
 
-仓库内 `warm-flow-core/src/test` 与 `warm-flow-orm/**/src/test` 有单元 / 特性 / H2 SQL 测试，其余模块以**分模块编译**为主，跨库 / 跨生态集成测试在独立仓库 `warm-flow-test`。按风险选择范围：
+仓库内 `warm-flow-plus-core/src/test` 与 `warm-flow-plus-orm/**/src/test` 有单元 / 特性 / H2 SQL 测试，其余模块以**分模块编译**为主，跨库 / 跨生态集成测试在独立仓库 `warm-flow-test`。按风险选择范围：
 
 ```bash
 # 全量安装到本地仓库（最稳，先装核心再装下游）
 mvn clean install -DskipTests
 
 # 跑 core 自带测试（改 core 逻辑时优先）
-mvn -pl warm-flow-core test
+mvn -pl warm-flow-plus-core test
 
 # 跑 ORM 的 H2 / DAO 测试（改 FlowEventWaitDao、条件更新或方言 SQL 时优先）
-mvn -pl warm-flow-orm/warm-flow-mybatis/warm-flow-mybatis-core test
-mvn -pl warm-flow-orm/warm-flow-mybatis-plus/warm-flow-mybatis-plus-core test
+mvn -pl warm-flow-plus-orm/warm-flow-plus-mybatis/warm-flow-plus-mybatis-core test
+mvn -pl warm-flow-plus-orm/warm-flow-plus-mybatis-plus/warm-flow-plus-mybatis-plus-core test
 
 # 聚焦编译单个模块（按改动模块替换 -pl 路径或 -f 指定 pom）
-mvn -pl warm-flow-core -am -DskipTests compile
-mvn -f warm-flow-orm/warm-flow-mybatis/warm-flow-mybatis-core/pom.xml -DskipTests compile
+mvn -pl warm-flow-plus-core -am -DskipTests compile
+mvn -f warm-flow-plus-orm/warm-flow-plus-mybatis/warm-flow-plus-mybatis-core/pom.xml -DskipTests compile
 ```
 
 - 文档 / 注释改动：`git diff --check` 即可。

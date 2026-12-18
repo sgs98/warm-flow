@@ -1,23 +1,23 @@
-<h1 align="center" style="margin: 30px 0 30px; font-weight: bold;">Warm-Flow工作流</h1>  
-<p align="center">  
-    <a href="https://gitee.com/sgs98/warm-flow"><img src="https://gitee.com/sgs98/warm-flow/badge/star.svg?theme=dark" alt="gitee star"></a>  
-    <a href="https://gitee.com/sgs98/warm-flow"><img src="https://gitee.com/sgs98/warm-flow/badge/fork.svg?theme=dark" alt="gitee fork"></a>  
-    <a href="https://github.com/sgs98/warm-flow"><img src="https://img.shields.io/github/stars/sgs98/warm-flow.svg" alt="github star"></a>  
-    <a href="https://github.com/sgs98/warm-flow"><img src="https://img.shields.io/github/forks/sgs98/warm-flow.svg" alt="github fork"></a>  
-    <a href="https://gitee.com/sgs98/warm-flow/blob/main/LICENSE"><img src="https://img.shields.io/github/license/sgs98/warm-flow" alt="license"></a>  
-    <a href="https://central.sonatype.com/artifact/io.github.sgs98/warm-flow-core"><img src="https://img.shields.io/maven-central/v/io.github.sgs98/warm-flow-core" alt="maven central"></a>  
-    <a href="https://sgs98.github.io/warm-flow-doc/"><img src="https://img.shields.io/badge/JDK-17%2B-blue" alt="JDK 17+"></a>  
+<h1 align="center" style="margin: 30px 0 30px; font-weight: bold;">warm-flow-plus工作流</h1>
+<p align="center">
+    <a href="https://gitee.com/sgs98/warm-flow-plus"><img src="https://gitee.com/sgs98/warm-flow-plus/badge/star.svg?theme=dark" alt="gitee star"></a>
+    <a href="https://gitee.com/sgs98/warm-flow-plus"><img src="https://gitee.com/sgs98/warm-flow-plus/badge/fork.svg?theme=dark" alt="gitee fork"></a>
+    <a href="https://github.com/sgs98/warm-flow-plus"><img src="https://img.shields.io/github/stars/sgs98/warm-flow-plus.svg" alt="github star"></a>
+    <a href="https://github.com/sgs98/warm-flow-plus"><img src="https://img.shields.io/github/forks/sgs98/warm-flow-plus.svg" alt="github fork"></a>
+    <a href="https://gitee.com/sgs98/warm-flow-plus/blob/main/LICENSE"><img src="https://img.shields.io/github/license/sgs98/warm-flow-plus" alt="license"></a>
+    <a href="https://central.sonatype.com/artifact/io.github.sgs98/warm-flow-plus-core"><img src="https://img.shields.io/maven-central/v/io.github.sgs98/warm-flow-plus-core" alt="maven central"></a>
+    <a href="https://sgs98.github.io/warm-flow-doc/"><img src="https://img.shields.io/badge/JDK-17%2B-blue" alt="JDK 17+"></a>
 </p>
 
-**本项目是基于 [dromara/warm-flow](https://gitee.com/dromara/warm-flow) 的二次开发版本，不是 Dromara 官方项目，由 Warm-Flow 社区共同维护**
+**本项目源于 [dromara/warm-flow](https://gitee.com/dromara/warm-flow)，现由 warm-flow-plus 社区独立维护，不是 Dromara 官方项目**
 
 **项目代码、文档 均开源免费可商用 遵循开源协议即可**
 
-**开发完成请务必登记使用项目列表，[登记地址](https://gitee.com/sgs98/warm-flow/issues)**
+**开发完成请务必登记使用项目列表，[登记地址](https://gitee.com/sgs98/warm-flow-plus/issues)**
 
 ## 介绍
 
-> Warm-Flow 是国产的工作流引擎，以其简洁轻量、五脏俱全、灵活扩展性强的特点，成为了众多开发者的首选。本项目基于上游 [dromara/warm-flow](https://gitee.com/dromara/warm-flow) 二次开发，不是 Dromara 官方项目，由 Warm-Flow 社区共同维护。它不仅可以通过 **jar 包快速集成设计器**，同时原生支持**经典和仿钉钉双模式**，还具备以下显著优势：
+> warm-flow-plus 是国产的工作流引擎，以其简洁轻量、五脏俱全、灵活扩展性强的特点，持续服务于各类应用。本项目源于上游 [dromara/warm-flow](https://gitee.com/dromara/warm-flow)，由 warm-flow-plus 社区独立演进，不是 Dromara 官方项目。它不仅可以通过 **jar 包快速集成设计器**，同时原生支持**经典和仿钉钉双模式**，还具备以下显著优势：
 
 - **简洁易用**：核心包含 8 张表（事件能力默认关闭），代码量少，上手和集成速度快。
 - **设计器双模式**：通过 jar 包集成设计器，支持节点属性扩展，原生支持经典与仿钉钉两种模式，并支持画布内一键互转。
@@ -33,15 +33,15 @@
 - **数据库支持**：支持 MySQL、Oracle、PostgreSQL 和 SQL Server，其他数据库只需要转换表结构即可支持。
 - **多租户与逻辑删除**：引擎自身维护多租户和逻辑删除实现，也可复用对应 ORM 框架的实现方式；逻辑删除默认开启，可切换为物理删除。
 - **兼容性**：支持 SpringBoot 3.5 / 4.0，JDK 17 起步，兼容 Java 17、Java 21。
-- **实战项目**：提供基于 RuoYi-Vue-Plus 的实战项目，仓库内另自带 `warm-flow-demo` 演示工程（Spring Boot 3.5 + Vue 3），极具参考价值。
+- **实战项目**：提供基于 RuoYi-Vue-Plus 的实战项目，仓库内另自带 `warm-flow-plus-demo` 演示工程（Spring Boot 3.5 + Vue 3），极具参考价值。
 
 ```
 希望一键三连，你的⭐️ Star ⭐️是我持续开发的动力，项目也活得更长
 ```
 
-> **[github地址](https://github.com/sgs98/warm-flow.git)** | **[gitee地址](https://gitee.com/sgs98/warm-flow.git)**
+> **[github地址](https://github.com/sgs98/warm-flow-plus.git)** | **[gitee地址](https://gitee.com/sgs98/warm-flow-plus.git)**
 
-![Warm-Flow 功能架构](images/architecture.png)
+![warm-flow-plus 功能架构](images/architecture.png)
 
 ![经典模式流程设计器](images/designer-classic.png)
 
@@ -55,39 +55,39 @@
 
 <dependency>
     <groupId>io.github.sgs98</groupId>
-    <artifactId>warm-flow-mybatis-plus-sb3-starter</artifactId>
+    <artifactId>warm-flow-plus-mybatis-plus-sb3-starter</artifactId>
     <version>2.1.2</version>
 </dependency>
 
 
 <dependency>
     <groupId>io.github.sgs98</groupId>
-    <artifactId>warm-flow-plugin-ui-sb-web</artifactId>
+    <artifactId>warm-flow-plus-plugin-ui-sb-web</artifactId>
     <version>2.1.2</version>
 </dependency>
 ```
 
 - 建表脚本见下方「组件所需脚本」，完整的 yml 配置、设计器集成与二开说明见[使用文档](https://sgs98.github.io/warm-flow-doc/)
-- 2.0 起 Maven 坐标由 `org.dromara.warm` 迁移为 `io.github.sgs98`，升级请先阅读[升级指南](https://sgs98.github.io/warm-flow-doc/master/other/upgrade_guide.html)
+- 当前 Maven 坐标使用 `io.github.sgs98:warm-flow-plus-*`，升级请先阅读[升级指南](https://sgs98.github.io/warm-flow-doc/master/other/upgrade_guide.html)
 
 ### 运行自带演示工程
 
-仓库内 `warm-flow-demo` 提供 Spring Boot 3.5 + Vue 3 的全栈演示工程，可直接体验流程定义、审批与双模式设计器：
+仓库内 `warm-flow-plus-demo` 提供 Spring Boot 3.5 + Vue 3 的全栈演示工程，可直接体验流程定义、审批与双模式设计器：
 
 ```bash
 # 1) 准备数据库：引擎 8 张核心表（事件能力默认关闭）+ demo 业务表 + 初始数据
 mysql -uroot -p warm-flow < sql/mysql/warm-flow-all.sql
-mysql -uroot -p warm-flow < warm-flow-demo/warm-flow-demo/src/main/resources/sql/schema.sql
-mysql -uroot -p warm-flow < warm-flow-demo/warm-flow-demo/src/main/resources/sql/data.sql
+mysql -uroot -p warm-flow < warm-flow-plus-demo/warm-flow-plus-demo/src/main/resources/sql/schema.sql
+mysql -uroot -p warm-flow < warm-flow-plus-demo/warm-flow-plus-demo/src/main/resources/sql/data.sql
 
 # 2) 启动后端（默认 http://localhost:8080）
-cd warm-flow-demo/warm-flow-demo && mvn spring-boot:run
+cd warm-flow-plus-demo/warm-flow-plus-demo && mvn spring-boot:run
 
 # 3) 启动前端（默认 http://localhost:5173）
-cd warm-flow-demo/warm-flow-demo-web && pnpm install && pnpm dev
+cd warm-flow-plus-demo/warm-flow-plus-demo-web && pnpm install && pnpm dev
 ```
 
-- 数据库连接可用环境变量 `WARM_DEMO_DB_URL` / `WARM_DEMO_DB_USERNAME` / `WARM_DEMO_DB_PASSWORD` 覆盖，完整步骤见 [warm-flow-demo/README.md](./warm-flow-demo/README.md)
+- 数据库连接可用环境变量 `WARM_DEMO_DB_URL` / `WARM_DEMO_DB_USERNAME` / `WARM_DEMO_DB_PASSWORD` 覆盖，完整步骤见 [warm-flow-plus-demo/README.md](./warm-flow-plus-demo/README.md)
 
 ## 使用文档
 
@@ -95,7 +95,7 @@ cd warm-flow-demo/warm-flow-demo-web && pnpm install && pnpm dev
 - 更新日志：<https://sgs98.github.io/warm-flow-doc/master/other/update.html>
 - 版本变更说明：[CHANGELOG.md](./CHANGELOG.md)
 - 升级指南：<https://sgs98.github.io/warm-flow-doc/master/other/upgrade_guide.html>
-- 问题反馈：<https://gitee.com/sgs98/warm-flow/issues>
+- 问题反馈：<https://gitee.com/sgs98/warm-flow-plus/issues>
 
 ### 驳回后直返
 
@@ -121,9 +121,9 @@ cd warm-flow-demo/warm-flow-demo-web && pnpm install && pnpm dev
 
 ## 与Activiti、Flowable对比
 
-| **工作流**      | **Activiti**                  | **Flowable**                          | **Warm-Flow**                                                                                                 |
+| **工作流**      | **Activiti**                  | **Flowable**                          | **warm-flow-plus**                                                                                             |
 | ------------ | ----------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **项目背景**     | Apache 基金会。                   | 由 Activiti 原团队创建，功能更优化。               | 基于国产工作流引擎 [dromara/warm-flow](https://gitee.com/dromara/warm-flow) 二次开发，与 Dromara 上游项目区分 |
+| **项目背景**     | Apache 基金会。                   | 由 Activiti 原团队创建，功能更优化。               | 源于国产工作流引擎 [dromara/warm-flow](https://gitee.com/dromara/warm-flow)，由独立社区持续维护 |
 | **社区活跃度**    | 社区规模大，但近年活跃度下降。               | 社区活跃，迭代快                              | 文档和 RuoYi-Vue-Plus 实战案例**较完善，社区活跃，更新快**。                                                                      |
 | **数据库表结构**   | 约 25 张表，分类简单。                 | 约 40 张表（部分版本达 79 张），分类更细。             | **核心 8 张表**（事件能力默认关闭），结构极简，维护成本低。                                                                                        |
 | **功能与扩展性**   | 基础 BPMN 支持，插件机制有限。            | 支持动态流程修改、REST API、多实例任务优化。            | **审批功能全面**，基于json定义，支持办理人表达式、监听器、变量表达式、动态权限。                                                                  |
@@ -138,12 +138,12 @@ cd warm-flow-demo/warm-flow-demo-web && pnpm install && pnpm dev
 
 ## 应用场景
 
-Warm-Flow 作为一个国产的工作流引擎，其设计简洁轻量但功能全面，适用于多种应用场景，尤其是针对中小型项目。以下是一些典型的应用场景：
+warm-flow-plus 作为一个国产的工作流引擎，其设计简洁轻量但功能全面，适用于多种应用场景，尤其是针对中小型项目。以下是一些典型的应用场景：
 
 1. 企业内部流程管理：用于管理企业的日常业务流程，如请假、报销、采购审批等。
-2. 项目管理：在项目管理中，Warm-Flow 可以用来跟踪项目任务的状态，管理项目流程，确保项目按计划进行。
+2. 项目管理：在项目管理中，warm-flow-plus 可以用来跟踪项目任务的状态，管理项目流程，确保项目按计划进行。
 3. 客户服务流程：用于管理客户服务请求，如客户咨询、投诉处理、售后服务等。
-4. 人力资源管理：在人力资源管理中，Warm-Flow可用于员工招聘、培训、绩效评估等流程的管理。
+4. 人力资源管理：在人力资源管理中，warm-flow-plus可用于员工招聘、培训、绩效评估等流程的管理。
 5. 财务和会计流程：管理财务审批流程，如发票审核、预算审批等。
 6. IT服务管理：用于IT服务请求的处理，如IT支持请求、系统变更管理等。
 7. 合规性和风险管理：帮助企业在遵守法规和标准的同时，管理风险和合规流程。
@@ -170,11 +170,11 @@ Warm-Flow 作为一个国产的工作流引擎，其设计简洁轻量但功能�
 
 | 模块                 | 说明                                                                                                                        |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `warm-flow-core`   | 引擎核心，框架无关、ORM 无关、JSON 库无关                                                                                                 |
-| `warm-flow-orm`    | ORM 适配层，包含 `warm-flow-mybatis`、`warm-flow-mybatis-plus`，每个 ORM 均提供 core 与 SpringBoot3 / SpringBoot4 starter               |
-| `warm-flow-plugin` | 可插拔扩展，包含 `warm-flow-plugin-modes`（Spring 模式与 SpEL 表达式）、`warm-flow-plugin-json`（JSON 序列化）、`warm-flow-plugin-ui`（设计器与流程图后端） |
-| `warm-flow-ui`     | 流程设计器前端工程（Vue3），独立构建，产物打包进 `warm-flow-plugin-vue3-ui`                                                                     |
-| `warm-flow-demo`   | 全栈演示工程（Spring Boot 3.5 + Vue 3），不参与 Maven 反应堆与正式发布                                                                        |
+| `warm-flow-plus-core`   | 引擎核心，框架无关、ORM 无关、JSON 库无关                                                                                             |
+| `warm-flow-plus-orm`    | ORM 适配层，包含 `warm-flow-plus-mybatis`、`warm-flow-plus-mybatis-plus`，每个 ORM 均提供 core 与 SpringBoot3 / SpringBoot4 starter |
+| `warm-flow-plus-plugin` | 可插拔扩展，包含 `warm-flow-plus-plugin-modes`（Spring 模式与 SpEL 表达式）、`warm-flow-plus-plugin-json`（JSON 序列化）、`warm-flow-plus-plugin-ui`（设计器与流程图后端） |
+| `warm-flow-plus-ui`     | 流程设计器前端工程（Vue3），独立构建，产物打包进 `warm-flow-plus-plugin-vue3-ui`                                                         |
+| `warm-flow-plus-demo`   | 全栈演示工程（Spring Boot 3.5 + Vue 3），不参与 Maven 反应堆与正式发布                                                                        |
 | `sql`              | MySQL、Oracle、PostgreSQL、SQL Server 的建表脚本，MySQL 另有 `v1-upgrade` 升级脚本                                                       |
 
 ## git提交规范

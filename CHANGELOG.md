@@ -9,7 +9,7 @@
 ### 引擎
 
 - **【破坏性变更】设计器接口强制鉴权**：新增 `DesignerAuthHandler` SPI，仅保留 `boolean isAuthorized()`，所有 `/warm-flow/**` 数据接口统一检查登录态；未配置或未通过时返回 401，`/warm-flow-ui/**` 静态资源可匿名访问。旧预览实现的 `canWrite()` / `canHandleTask()` 不再是裁决点，细粒度保存 / 表单 / 办理权限由宿主负责。同时移除 `warm-flow.token-name`、URL/localStorage token 透传、`WarmFlow.tokenName` / `WarmFlowVo.tokenNameList`、`WarmFlow.framework` / `FrameworkType` 与 `/warm-flow-ui/config`，身份由宿主验证 Cookie 或认证请求头。
-- **【破坏性变更】SpEL 默认拒绝未授权 Bean**：使用 `@FlowExpressionBean` 或 `warm-flow.spel-allowed-bean-methods` 精确授权业务方法 / 服务任务委托；构造器、类型引用、反射、任意对象方法及写表达式仍拒绝。`Collections.unmodifiable*` / `Collections.synchronized*` 委托视图不再作为纯数据放行，防止预检 / 求值调用底层自定义集合；可信的普通 JDK 容器和不可变数据快照保持支持，详见 [SpEL 表达式安全配置](./warm-flow-plugin/warm-flow-plugin-modes/warm-flow-plugin-modes-sb/README.md)。
+- **【破坏性变更】SpEL 默认拒绝未授权 Bean**：使用 `@FlowExpressionBean` 或 `warm-flow.spel-allowed-bean-methods` 精确授权业务方法 / 服务任务委托；构造器、类型引用、反射、任意对象方法及写表达式仍拒绝。`Collections.unmodifiable*` / `Collections.synchronized*` 委托视图不再作为纯数据放行，防止预检 / 求值调用底层自定义集合；可信的普通 JDK 容器和不可变数据快照保持支持，详见 [SpEL 表达式安全配置](./warm-flow-plus-plugin/warm-flow-plus-plugin-modes/warm-flow-plus-plugin-modes-sb/README.md)。
 - 新增组签与显式顺序会签：`flow_node.cooperate_type` 区分 `parallel` / `sequence` / `group`，`flow_user.seq_no` 记录顺序位或审批组下标；组内或签、全部组完成后流转，支持组间并行 / 顺序。旧 `node_ratio` 的 `@@sequence` 后缀继续兼容。
 - 新增驳回后直返：在驳回发起节点的 `nodeConfig` 配置 `{"reject":{"afterApproval":"RETURN_TO_REJECTOR"}}` 后，D 驳回到 A，A 重新审批通过直接生成新的 D 待办，不再生成 B、C 的待办或本轮审批历史；D 仍需人工审批，定义级 `autoPass` 也不代替它。运行关联只写实例流程变量的引擎保留键 `_wf_reject_return`（业务入参里 `_wf_` 前缀的变量会被过滤，防止伪造直返），不新增实体 / 数据库字段；不配置或显式 `REPLAY` 保持原重走行为，旧业务 `reject` 属性（标量、数组、无 `afterApproval` 对象）不被解释为规则。
 - 直返使用约束：驳回发起节点在未完整汇聚的并行 / 包容分支内，或仍有其它节点并行待办时按原流程重走；已在完整汇聚后的驳回节点允许跨已完成网关直返，排他网关要求唯一一条分支通往驳回节点。会签 / 票签 / 顺签 / 组签按整节点办结才消费关联，委派交回意见不提前路由；服务任务、事件、附着边界事件、活动事件等待和嵌套直返仍不支持。修复部分汇聚 / 循环误判以及一票否决清理误删本次新待办。
@@ -220,7 +220,7 @@
 - 优化节点图遍历与网关路径解析，优化 MyBatis-Plus 批处理保存，提升大流程处理效率。
 - 修复发起流程时首任务状态取值错误等缺陷。
 
-### 设计器（warm-flow-ui）
+### 设计器（warm-flow-plus-ui）
 
 - 原生支持经典与仿钉钉双模式，并支持画布内一键互转。
 - 属性抽屉改为可折叠分组，监听器配置收进基础设置。
@@ -230,7 +230,7 @@
 
 ### Demo 与测试
 
-- 自带 `warm-flow-demo` 演示工程（Spring Boot 3.5 + Vue 3），优化流程办理工作台，新增导入导出示例。
+- 自带 `warm-flow-plus-demo` 演示工程（Spring Boot 3.5 + Vue 3），优化流程办理工作台，新增导入导出示例。
 - 补充核心 API 单元测试，增强核心稳定性。
 
 ### 数据库
